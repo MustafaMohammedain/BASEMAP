@@ -1,0 +1,385 @@
+{
+  "catalog_version": 2,
+  "updated": "2026-12-11",
+  "categories": [
+    {
+      "id": "imagery",
+      "name": "Imagery"
+    },
+    {
+      "id": "streets",
+      "name": "Streets"
+    },
+    {
+      "id": "topographic",
+      "name": "Topographic"
+    },
+    {
+      "id": "canvas",
+      "name": "Canvas"
+    }
+  ],
+  "providers": {
+    "esri": {
+      "name": "Esri",
+      "terms_url": "https://www.esri.com/en-us/legal/terms/full-master-agreement",
+      "note": "Esri basemaps are licensed through an ArcGIS account (API key or ArcGIS identity). Keep the Esri attribution visible."
+    },
+    "osm": {
+      "name": "OpenStreetMap",
+      "terms_url": "https://operations.osmfoundation.org/policies/tiles/",
+      "note": "Free for light use with attribution. Bulk or offline downloading is not allowed."
+    },
+    "opentopomap": {
+      "name": "OpenTopoMap",
+      "terms_url": "https://opentopomap.org/about",
+      "note": "Tiles under CC-BY-SA. Contact OpenTopoMap before using them in big projects."
+    },
+    "openfreemap": {
+      "name": "OpenFreeMap",
+      "terms_url": "https://openfreemap.org/",
+      "note": "No API key, no request limits, commercial use allowed. Attribution required."
+    },
+    "carto": {
+      "name": "CARTO",
+      "terms_url": "https://carto.com/legal/basemap-terms/",
+      "key_url": "https://carto.com/basemaps/apikey/",
+      "note": "Needs a free CARTO API key (free tiers for non-commercial and commercial use, with monthly limits)."
+    },
+    "eox": {
+      "name": "EOX",
+      "terms_url": "https://s2maps.eu/",
+      "note": "Sentinel-2 cloudless 2018 and later: CC BY-NC-SA 4.0 (non-commercial use only). Attribution required."
+    },
+    "nasa": {
+      "name": "NASA GIBS",
+      "terms_url": "https://www.earthdata.nasa.gov/engage/open-data-services-software-policies",
+      "note": "NASA imagery is free and open. Credit NASA."
+    }
+  },
+  "basemaps": [
+    {
+      "id": "esri_imagery",
+      "name": "Imagery",
+      "category": "imagery",
+      "provider": "esri",
+      "license": "Esri Master License Agreement",
+      "layers": [
+        {
+          "type": "xyz",
+          "title": "World Imagery",
+          "url": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+          "zmin": 0,
+          "zmax": 19,
+          "attribution": "Powered by Esri. Source: Esri, Vantor, Earthstar Geographics, and the GIS User Community"
+        }
+      ]
+    },
+    {
+      "id": "esri_imagery_hybrid",
+      "name": "Imagery Hybrid",
+      "category": "imagery",
+      "provider": "esri",
+      "license": "Esri Master License Agreement",
+      "layers": [
+        {
+          "type": "xyz",
+          "title": "Transportation",
+          "role": "reference",
+          "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}",
+          "zmin": 0,
+          "zmax": 19,
+          "attribution": "Powered by Esri. Esri, HERE, Garmin, (c) OpenStreetMap contributors"
+        },
+        {
+          "type": "xyz",
+          "title": "Boundaries and Places",
+          "role": "reference",
+          "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}",
+          "zmin": 0,
+          "zmax": 19,
+          "attribution": "Powered by Esri. Esri, HERE, Garmin, (c) OpenStreetMap contributors, and the GIS user community"
+        },
+        {
+          "type": "xyz",
+          "title": "World Imagery",
+          "url": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+          "zmin": 0,
+          "zmax": 19,
+          "attribution": "Powered by Esri. Source: Esri, Vantor, Earthstar Geographics, and the GIS User Community"
+        }
+      ]
+    },
+    {
+      "id": "esri_imagery_clarity",
+      "name": "Imagery Clarity",
+      "category": "imagery",
+      "provider": "esri",
+      "license": "Esri Master License Agreement",
+      "layers": [
+        {
+          "type": "xyz",
+          "title": "World Imagery (Clarity)",
+          "url": "https://clarity.maptiles.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+          "zmin": 0,
+          "zmax": 19,
+          "attribution": "Powered by Esri. Source: Esri, Vantor, Earthstar Geographics, IGN, and the GIS User Community"
+        }
+      ]
+    },
+    {
+      "id": "eox_s2cloudless",
+      "name": "Sentinel-2 Cloudless",
+      "category": "imagery",
+      "provider": "eox",
+      "badge": "nc",
+      "license": "CC BY-NC-SA 4.0",
+      "layers": [
+        {
+          "type": "xyz",
+          "title": "Sentinel-2 cloudless 2025",
+          "url": "https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2025_3857/default/g/{z}/{y}/{x}.jpg",
+          "zmin": 0,
+          "zmax": 14,
+          "attribution": "Sentinel-2 cloudless - https://s2maps.eu by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2025)"
+        }
+      ]
+    },
+    {
+      "id": "nasa_blue_marble",
+      "name": "Blue Marble",
+      "category": "imagery",
+      "provider": "nasa",
+      "license": "NASA open data",
+      "layers": [
+        {
+          "type": "xyz",
+          "title": "Blue Marble (NASA)",
+          "url": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_ShadedRelief_Bathymetry/default/GoogleMapsCompatible_Level8/{z}/{y}/{x}.jpeg",
+          "zmin": 1,
+          "zmax": 8,
+          "attribution": "Imagery: NASA Earth Observatory, served by NASA GIBS"
+        }
+      ]
+    },
+    {
+      "id": "osm_standard",
+      "name": "OpenStreetMap",
+      "category": "streets",
+      "provider": "osm",
+      "license": "ODbL (data); OSMF Tile Usage Policy (tiles)",
+      "layers": [
+        {
+          "type": "xyz",
+          "title": "OpenStreetMap",
+          "url": "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+          "zmin": 0,
+          "zmax": 19,
+          "attribution": "(c) OpenStreetMap contributors"
+        }
+      ]
+    },
+    {
+      "id": "esri_streets",
+      "name": "Streets",
+      "category": "streets",
+      "provider": "esri",
+      "license": "Esri Master License Agreement",
+      "layers": [
+        {
+          "type": "xyz",
+          "title": "World Street Map",
+          "url": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",
+          "zmin": 0,
+          "zmax": 19,
+          "attribution": "Powered by Esri. Sources: Esri, HERE, Garmin, USGS, Intermap, INCREMENT P, NRCan, Esri Japan, METI, Esri China (Hong Kong), Esri Korea, Esri (Thailand), NGCC, (c) OpenStreetMap contributors, and the GIS User Community"
+        }
+      ]
+    },
+    {
+      "id": "ofm_liberty",
+      "name": "Liberty",
+      "category": "streets",
+      "provider": "openfreemap",
+      "license": "OpenFreeMap terms; OpenMapTiles; ODbL (data)",
+      "layers": [
+        {
+          "type": "vectortile",
+          "title": "Liberty",
+          "style_url": "https://tiles.openfreemap.org/styles/liberty",
+          "attribution": "OpenFreeMap (c) OpenMapTiles Data from OpenStreetMap"
+        }
+      ]
+    },
+    {
+      "id": "carto_voyager",
+      "name": "Voyager",
+      "category": "streets",
+      "provider": "carto",
+      "key": "carto",
+      "license": "CARTO Basemap Terms",
+      "layers": [
+        {
+          "type": "xyz",
+          "title": "CARTO Voyager",
+          "url": "https://a.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png?key={apikey}",
+          "zmin": 0,
+          "zmax": 20,
+          "attribution": "(c) OpenStreetMap contributors (c) CARTO"
+        }
+      ]
+    },
+    {
+      "id": "esri_topo",
+      "name": "Topographic",
+      "category": "topographic",
+      "provider": "esri",
+      "license": "Esri Master License Agreement",
+      "layers": [
+        {
+          "type": "xyz",
+          "title": "World Topographic Map",
+          "url": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}",
+          "zmin": 0,
+          "zmax": 19,
+          "attribution": "Powered by Esri. Sources: Esri, HERE, Garmin, Intermap, increment P Corp., GEBCO, USGS, FAO, NPS, NRCAN, GeoBase, IGN, Kadaster NL, Ordnance Survey, Esri Japan, METI, Esri China (Hong Kong), (c) OpenStreetMap contributors, and the GIS User Community"
+        }
+      ]
+    },
+    {
+      "id": "opentopomap",
+      "name": "OpenTopoMap",
+      "category": "topographic",
+      "provider": "opentopomap",
+      "license": "CC-BY-SA 3.0 (tiles); ODbL (data)",
+      "layers": [
+        {
+          "type": "xyz",
+          "title": "OpenTopoMap",
+          "url": "https://tile.opentopomap.org/{z}/{x}/{y}.png",
+          "zmin": 0,
+          "zmax": 17,
+          "attribution": "Map data: (c) OpenStreetMap contributors, SRTM | Map style: (c) OpenTopoMap (CC-BY-SA)"
+        }
+      ]
+    },
+    {
+      "id": "esri_light_gray",
+      "name": "Light Gray Canvas",
+      "category": "canvas",
+      "provider": "esri",
+      "license": "Esri Master License Agreement",
+      "layers": [
+        {
+          "type": "xyz",
+          "title": "Light Gray Reference",
+          "role": "reference",
+          "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}",
+          "zmin": 0,
+          "zmax": 16,
+          "attribution": "Powered by Esri. Esri, HERE, Garmin, (c) OpenStreetMap contributors, and the GIS user community"
+        },
+        {
+          "type": "xyz",
+          "title": "Light Gray Base",
+          "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}",
+          "zmin": 0,
+          "zmax": 16,
+          "attribution": "Powered by Esri. Esri, HERE, Garmin, (c) OpenStreetMap contributors, and the GIS user community"
+        }
+      ]
+    },
+    {
+      "id": "esri_dark_gray",
+      "name": "Dark Gray Canvas",
+      "category": "canvas",
+      "provider": "esri",
+      "license": "Esri Master License Agreement",
+      "layers": [
+        {
+          "type": "xyz",
+          "title": "Dark Gray Reference",
+          "role": "reference",
+          "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}",
+          "zmin": 0,
+          "zmax": 16,
+          "attribution": "Powered by Esri. Esri, HERE, Garmin, (c) OpenStreetMap contributors, and the GIS user community"
+        },
+        {
+          "type": "xyz",
+          "title": "Dark Gray Base",
+          "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}",
+          "zmin": 0,
+          "zmax": 16,
+          "attribution": "Powered by Esri. Esri, HERE, Garmin, (c) OpenStreetMap contributors, and the GIS user community"
+        }
+      ]
+    },
+    {
+      "id": "ofm_positron",
+      "name": "Light Canvas",
+      "category": "canvas",
+      "provider": "openfreemap",
+      "license": "OpenFreeMap terms; OpenMapTiles; ODbL (data)",
+      "layers": [
+        {
+          "type": "vectortile",
+          "title": "Positron",
+          "style_url": "https://tiles.openfreemap.org/styles/positron",
+          "attribution": "OpenFreeMap (c) OpenMapTiles Data from OpenStreetMap"
+        }
+      ]
+    },
+    {
+      "id": "ofm_dark",
+      "name": "Dark Canvas",
+      "category": "canvas",
+      "provider": "openfreemap",
+      "license": "OpenFreeMap terms; OpenMapTiles; ODbL (data)",
+      "layers": [
+        {
+          "type": "vectortile",
+          "title": "Dark",
+          "style_url": "https://tiles.openfreemap.org/styles/dark",
+          "attribution": "OpenFreeMap (c) OpenMapTiles Data from OpenStreetMap"
+        }
+      ]
+    },
+    {
+      "id": "carto_positron",
+      "name": "Positron",
+      "category": "canvas",
+      "provider": "carto",
+      "key": "carto",
+      "license": "CARTO Basemap Terms",
+      "layers": [
+        {
+          "type": "xyz",
+          "title": "CARTO Positron",
+          "url": "https://a.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png?key={apikey}",
+          "zmin": 0,
+          "zmax": 20,
+          "attribution": "(c) OpenStreetMap contributors (c) CARTO"
+        }
+      ]
+    },
+    {
+      "id": "carto_dark_matter",
+      "name": "Dark Matter",
+      "category": "canvas",
+      "provider": "carto",
+      "key": "carto",
+      "license": "CARTO Basemap Terms",
+      "layers": [
+        {
+          "type": "xyz",
+          "title": "CARTO Dark Matter",
+          "url": "https://a.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png?key={apikey}",
+          "zmin": 0,
+          "zmax": 20,
+          "attribution": "(c) OpenStreetMap contributors (c) CARTO"
+        }
+      ]
+    }
+  ]
+}

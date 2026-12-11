@@ -1,0 +1,122 @@
+<p align="center">
+  <img src="docs/logo.png" width="112" alt="BASEMAP logo">
+</p>
+
+<h1 align="center">BASEMAP</h1>
+
+<p align="center"><b>One click. One basemap.</b><br>
+A simple basemap gallery for QGIS 3 and 4.</p>
+
+<p align="center"><img src="docs/gallery.png" width="420" alt="BASEMAP basemap gallery"></p>
+
+## Why BASEMAP?
+
+A basemap is the first layer of almost every project, so adding one should take
+a second. In QGIS it usually doesn't:
+
+| The pain | What BASEMAP does instead |
+|---|---|
+| **You have to know what to look for.** Search boxes and long service lists make you type a name, scroll results and guess which entry is the right one. | **You see it.** One button opens a visual basemap gallery. You pick the map that looks right. |
+| **Busy interfaces.** Provider lists, tabs, import/export and editing buttons crowd out the one thing you came to do. | **Simple UI.** One clean basemap gallery in four categories (Imagery, Streets, Topographic, Canvas). No tabs, no import/export, no management screens. |
+| **Basemaps pile up.** Every new basemap is another layer on top of the last one. | **Click to replace.** Picking a basemap swaps out the current one, in the same place. Your own layers are never touched. |
+| **Setup before you start.** URLs, connections and API keys stand between you and the map. | **Nothing to set up.** Every basemap works on first click. Only CARTO asks for a free key, once. |
+| **Unclear terms.** It is often not obvious who provides a basemap or whether you may use it commercially. | **Licences in plain view.** Each basemap shows its provider and licence. Attribution goes into the layer metadata. Non-commercial sources carry an **NC** badge. |
+
+## Features
+
+- Toolbar **Basemap** button with a visual basemap gallery, plus a **BASEMAP** menu in the menu bar
+- Basemap added as a normal layer at the bottom of the layer list; if you move it, the next one takes its place
+- Multi-layer basemaps (Imagery Hybrid, gray canvases) kept together in one small group
+- Raster (XYZ) and vector-tile basemaps
+- Works on QGIS 3.28+ and QGIS 4.x (Qt5 and Qt6)
+
+## Basemaps
+
+| Category | Basemap | Provider | Use |
+|---|---|---|---|
+| Imagery | Imagery, Imagery Hybrid, Imagery Clarity | Esri | Under Esri's terms (ArcGIS account), with Esri attribution |
+| Imagery | Sentinel-2 Cloudless (2025) | EOX | **Non-commercial** (CC BY-NC-SA 4.0) |
+| Imagery | Blue Marble | NASA GIBS | Free and open; low resolution, world view |
+| Streets | OpenStreetMap | OpenStreetMap | Light use with attribution; no bulk or offline download |
+| Streets | Streets | Esri | As Esri above |
+| Streets | Liberty (vector) | OpenFreeMap | Free, no key, commercial use allowed |
+| Streets | Voyager | CARTO | Your free CARTO key |
+| Topographic | Topographic | Esri | As Esri above |
+| Topographic | OpenTopoMap | OpenTopoMap | CC-BY-SA |
+| Canvas | Light Gray Canvas, Dark Gray Canvas | Esri | As Esri above |
+| Canvas | Light Canvas, Dark Canvas (vector) | OpenFreeMap | Free, no key, commercial use allowed |
+| Canvas | Positron, Dark Matter | CARTO | Your free CARTO key |
+
+Google and Bing are not included: their terms do not allow loading their
+tiles directly in other applications.
+
+## Install
+
+- **From QGIS:** *Plugins > Manage and Install Plugins*, search for **BASEMAP**.
+- **From a zip:** download the release zip, then *Plugins > Manage and Install
+  Plugins > Install from ZIP*.
+
+## Use
+
+1. Click **Basemap** on the toolbar (or open the **BASEMAP** menu).
+2. Click a basemap. Click another to switch.
+3. To remove the basemap, delete its layer like any other layer.
+
+**CARTO key:** click a CARTO basemap (lock icon), follow the link to get a free
+key, paste it once. The key is stored in your QGIS profile; QGIS also saves it in
+the layer source of projects that use a CARTO basemap, so remove that basemap
+before sharing a project file.
+
+## Add your own basemaps
+
+Create `<QGIS profile>/basemap/user_basemaps.json` with the same structure as
+`basemap/data/basemaps.json`. New `id`s are added, existing `id`s are replaced,
+and `"hidden": true` hides a bundled basemap.
+
+```json
+{
+  "providers": {"company": {"name": "My Company"}},
+  "basemaps": [
+    {"id": "osm_standard", "hidden": true},
+    {
+      "id": "company_ortho", "name": "Company Ortho", "category": "imagery",
+      "provider": "company",
+      "layers": [{"type": "xyz", "url": "https://tiles.example.com/{z}/{x}/{y}.jpg",
+                  "zmax": 21, "attribution": "Example Ltd."}]
+    }
+  ]
+}
+```
+
+## Development
+
+```
+BASEMAP/
+├── basemap/                 # the plugin package (this is what gets zipped)
+│   ├── plugin.py            # toolbar button and menu
+│   ├── gallery_popup.py     # thumbnail gallery
+│   ├── thumbnails.py        # background thumbnail rendering + cache
+│   ├── catalog.py           # bundled + user catalog
+│   ├── layer_factory.py     # XYZ and vector-tile layers
+│   ├── basemap_manager.py   # one-basemap swap logic
+│   ├── keys.py              # API key storage and dialog
+│   ├── compat.py            # QGIS 3 / 4 helpers
+│   └── data/basemaps.json, icons/
+├── tools/
+│   ├── check_catalog.py     # run in the QGIS Python console: tests every basemap
+│   ├── render_thumbnails.py # optional: bake thumbnails into the plugin
+│   └── build_zip.py         # python tools/build_zip.py -> dist/basemap-<version>.zip
+├── tests/                   # catalog tests (pytest, no QGIS needed)
+└── docs/                    # logo and screenshots
+```
+
+## Roadmap
+
+- Catalog updates without a new plugin release
+- "Add as overlay" for reference layers
+- More key-based providers through the same key dialog
+
+## License
+
+GPL-2.0-or-later. See [LICENSE](LICENSE).
+Basemap tiles belong to their providers and are used under each provider's terms.

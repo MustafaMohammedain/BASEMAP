@@ -1,0 +1,214 @@
+"""BASEMAP: a one-click basemap gallery for QGIS."""
+
+import os
+
+from qgis.core import QgsApplication
+from qgis.PyQt.QtCore import Qt
+from qgis.PyQt.QtGui import QIcon
+from qgis.PyQt.QtWidgets import (
+    QApplication,
+    QInputDialog,
+    QMenu,
+    QMessageBox,
+    QToolButton,
+    QWidgetAction,
+)
+
+from .basemap_manager import BasemapManager
+from .catalog import PLUGIN_DIR, Catalog, CatalogError
+from .compat import QAction, enum_value, message_level
+from .gallery_popup import GalleryWidget, thumbnail
+from .keys import KeyStore, ask_for_key
+from .layer_factory import BasemapError, MissingKeyError
+from .thumbnails import ThumbnailRenderer
+
+TITLE = "BASEMAP"
+
+
+def user_catalog_path():
+    return os.path.join(QgsApplication.qgisSettingsDirPath(), "basemap", "user_basemaps.json")
+
+
+class BasemapPlugin:
+    def __init__(self, iface):
+        self.iface = iface
+        self.toolbar = None
+        self.button = None
+        self.menu = None  # popup behind the toolbar button
+        self.top_menu = None  # "BASEMAP" in the main menu bar
+        self.gallery = None
+        self.catalog = None
+        self.manager = None
+        self.renderer = None
+        self.basemap_actions = {}
+        self.key_store = KeyStore()
+
+    # ---------------------------------------------------------------- setup
+    def initGui(self):
+        try:
+            self.catalog = Catalog(user_path=user_catalog_path())
+        except CatalogError as exc:
+            self._message(str(exc), "Critical", 0)
+            return
+        for warning in self.catalog.warnings:
+            self._message("Catalog: " + warning, "Warning", 8)
+        self.manager = BasemapManager(self.catalog, self.key_store)
+        self.renderer = ThumbnailRenderer(
+            self.catalog, self.key_store, self.manager._vector_cache
+        )
+        self.renderer.thumbnailReady.connect(self._on_thumbnail_ready)
+
+        icon = QIcon(os.path.join(PLUGIN_DIR, "icons", "basemap.svg"))
+        window = self.iface.mainWindow()
+
+        # Toolbar button with the thumbnail gallery.
+        self.gallery = GalleryWidget(self.catalog)
+        self.gallery.basemapClicked.connect(self._on_basemap_clicked)
+        self.gallery.keysClicked.connect(self._on_keys)
+
+        self.menu = QMenu()
+        widget_action = QWidgetAction(self.menu)
+        widget_action.setDefaultWidget(self.gallery)
+        self.menu.addAction(widget_action)
+        self.menu.aboutToShow.connect(self._sync_gallery)
+
+        self.button = QToolButton()
+        self.button.setIcon(icon)
+        self.button.setText("Basemap")
+        self.button.setToolTip("Choose a basemap")
+        self.button.setToolButtonStyle(enum_value(Qt, "ToolButtonStyle", "ToolButtonTextBesideIcon"))
+        self.button.setPopupMode(enum_value(QToolButton, "ToolButtonPopupMode", "InstantPopup"))
+        self.button.setMenu(self.menu)
+
+        self.toolbar = self.iface.addToolBar(TITLE)
+        self.toolbar.setObjectName("BasemapToolbar")
+        self.toolbar.addWidget(self.button)
+
+        # "BASEMAP" menu in the main menu bar, before Help.
+        self.top_menu = QMenu(TITLE, window)
+        self.top_menu.setObjectName("BasemapMenu")
+        for cat_id, cat_name in self.catalog.categories:
+            items = self.catalog.in_category(cat_id)
+            if not items:
+                continue
+            self.top_menu.addSection(cat_name)
+            for basemap in items:
+                action = QAction(basemap.name, self.top_menu)
+                action.setCheckable(True)
+                action.setToolTip(basemap.tooltip())
+                action.triggered.connect(lambda _checked=False, b=basemap.id: self._on_basemap_clicked(b))
+                self.top_menu.addAction(action)
+                self.basemap_actions[basemap.id] = action
+        if self.catalog.key_providers():
+            self.top_menu.addSeparator()
+            self.top_menu.addAction("API keys...", self._on_keys)
+        self.top_menu.aboutToShow.connect(self._sync_top_menu)
+        self.top_menu.setToolTipsVisible(True)
+
+        menubar = window.menuBar()
+        help_menu = self.iface.helpMenu() if hasattr(self.iface, "helpMenu") else None
+        if help_menu is not None:
+            menubar.insertMenu(help_menu.menuAction(), self.top_menu)
+        else:
+            menubar.addMenu(self.top_menu)
+
+    def unload(self):
+        if self.renderer is not None:
+            self.renderer.stop()
+            self.renderer = None
+        if self.top_menu is not None:
+            self.iface.mainWindow().menuBar().removeAction(self.top_menu.menuAction())
+            self.top_menu.deleteLater()
+            self.top_menu = None
+        if self.toolbar is not None:
+            self.toolbar.deleteLater()
+            self.toolbar = None
+        if self.menu is not None:
+            self.menu.deleteLater()
+            self.menu = None
+        self.basemap_actions = {}
+        self.button = None
+        self.gallery = None
+
+    # -------------------------------------------------------------- helpers
+    def _message(self, text, level="Info", duration=5):
+        self.iface.messageBar().pushMessage(TITLE, text, message_level(level), duration)
+
+    def _sync_gallery(self):
+        if self.gallery is not None and self.manager is not None:
+            self.gallery.set_current(self.manager.current_id())
+        if self.renderer is not None:
+            self.renderer.start()  # only renders what is still missing
+
+    def _sync_top_menu(self):
+        current = self.manager.current_id() if self.manager else None
+        for basemap_id, action in self.basemap_actions.items():
+            action.setChecked(basemap_id == current)
+            action.setIcon(QIcon(thumbnail(self.catalog.get(basemap_id))))
+        if self.renderer is not None:
+            self.renderer.start()
+
+    def _on_thumbnail_ready(self, basemap_id):
+        if self.gallery is not None:
+            self.gallery.update_thumbnail(basemap_id)
+
+    # -------------------------------------------------------------- actions
+    def _on_basemap_clicked(self, basemap_id):
+        if self.menu is not None:
+            self.menu.hide()
+        basemap = self.catalog.get(basemap_id)
+        if basemap is None:
+            return
+        self._apply(basemap)
+
+    def _apply(self, basemap, asked_for_key=False):
+        QApplication.setOverrideCursor(enum_value(Qt, "CursorShape", "WaitCursor"))
+        try:
+            layers = self.manager.apply(basemap)
+        except MissingKeyError as exc:
+            QApplication.restoreOverrideCursor()
+            if asked_for_key:
+                return
+            provider = self.catalog.providers.get(exc.provider_id, {})
+            if ask_for_key(exc.provider_id, provider, self.key_store, self.iface.mainWindow()):
+                self._apply(basemap, asked_for_key=True)
+            return
+        except BasemapError as exc:
+            QApplication.restoreOverrideCursor()
+            self._message("Could not load '{}': {}".format(basemap.name, exc), "Warning", 8)
+            return
+        QApplication.restoreOverrideCursor()
+
+        warnings = [
+            layer.customProperty("basemap/style_warning")
+            for layer in layers
+            if layer.customProperty("basemap/style_warning")
+        ]
+        if warnings:
+            self._message("Style loaded with warnings: " + warnings[0], "Warning", 6)
+        else:
+            self._message("{} - {}".format(basemap.name, basemap.attribution), "Info", 4)
+
+    def _on_keys(self):
+        if self.menu is not None:
+            self.menu.hide()
+        providers = self.catalog.key_providers() if self.catalog else []
+        if not providers:
+            QMessageBox.information(self.iface.mainWindow(), TITLE, "No basemap needs an API key.")
+            return
+        provider_id = providers[0]
+        if len(providers) > 1:
+            names = [self.catalog.providers.get(p, {}).get("name", p) for p in providers]
+            choice, ok = QInputDialog.getItem(
+                self.iface.mainWindow(), TITLE, "Provider:", names, 0, False
+            )
+            if not ok:
+                return
+            provider_id = providers[names.index(choice)]
+        if ask_for_key(
+            provider_id,
+            self.catalog.providers.get(provider_id, {}),
+            self.key_store,
+            self.iface.mainWindow(),
+        ) and self.renderer is not None:
+            self.renderer.start()  # the keyed basemaps can get thumbnails now
