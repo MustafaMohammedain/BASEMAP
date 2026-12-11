@@ -4,15 +4,15 @@
 
 <h1 align="center">BASEMAP</h1>
 
-<p align="center"><b>One click. One basemap.</b><br>
-A simple basemap gallery for QGIS 3 and 4.</p>
+<p align="center"><b>A simple basemap gallery for QGIS.</b><br>
+One click. One basemap.</p>
 
 <p align="center"><img src="docs/gallery.png" width="420" alt="BASEMAP basemap gallery"></p>
 
 ## Why BASEMAP?
 
 A basemap is the first layer of almost every project, so adding one should take
-a second. In QGIS it usually doesn't:
+a second and be simple. In QGIS it is not that user friendly:
 
 | The pain | What BASEMAP does instead |
 |---|---|
