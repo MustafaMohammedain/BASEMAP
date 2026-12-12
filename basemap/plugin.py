@@ -2,7 +2,7 @@
 
 import os
 
-from qgis.core import QgsApplication
+from qgis.core import QgsApplication, QgsSettings
 from qgis.PyQt.QtCore import Qt
 from qgis.PyQt.QtGui import QIcon
 from qgis.PyQt.QtWidgets import (
@@ -16,13 +16,15 @@ from qgis.PyQt.QtWidgets import (
 
 from .basemap_manager import BasemapManager
 from .catalog import PLUGIN_DIR, Catalog, CatalogError
-from .compat import QAction, enum_value, message_level
+from .compat import QAction, QActionGroup, enum_value, message_level
 from .gallery_popup import GalleryWidget, thumbnail
 from .keys import KeyStore, ask_for_key
 from .layer_factory import BasemapError, MissingKeyError
 from .thumbnails import ThumbnailRenderer
 
 TITLE = "BASEMAP"
+LAYOUT_KEY = "basemap/toolbarLayout"
+LAYOUTS = (("beside", "Wider gap"), ("below", "Label below"))
 
 
 def user_catalog_path():
@@ -74,14 +76,15 @@ class BasemapPlugin:
 
         self.button = QToolButton()
         self.button.setIcon(icon)
-        self.button.setText("Basemap")
+        self.button.setAccessibleName("Basemap")
         self.button.setToolTip("Choose a basemap")
-        self.button.setToolButtonStyle(enum_value(Qt, "ToolButtonStyle", "ToolButtonTextBesideIcon"))
         self.button.setPopupMode(enum_value(QToolButton, "ToolButtonPopupMode", "InstantPopup"))
         self.button.setMenu(self.menu)
 
         self.toolbar = self.iface.addToolBar(TITLE)
         self.toolbar.setObjectName("BasemapToolbar")
+        self.button.setIconSize(self.toolbar.iconSize())
+        self.toolbar.iconSizeChanged.connect(self.button.setIconSize)
         self.toolbar.addWidget(self.button)
 
         # "BASEMAP" menu in the main menu bar, before Help.
@@ -99,8 +102,9 @@ class BasemapPlugin:
                 action.triggered.connect(lambda _checked=False, b=basemap.id: self._on_basemap_clicked(b))
                 self.top_menu.addAction(action)
                 self.basemap_actions[basemap.id] = action
+        self.top_menu.addSeparator()
+        self._add_toolbar_layout_menu()
         if self.catalog.key_providers():
-            self.top_menu.addSeparator()
             self.top_menu.addAction("API keys...", self._on_keys)
         self.top_menu.aboutToShow.connect(self._sync_top_menu)
         self.top_menu.setToolTipsVisible(True)
@@ -111,6 +115,36 @@ class BasemapPlugin:
             menubar.insertMenu(help_menu.menuAction(), self.top_menu)
         else:
             menubar.addMenu(self.top_menu)
+
+    def _add_toolbar_layout_menu(self):
+        menu = self.top_menu.addMenu("Toolbar layout")
+        menu.setObjectName("BasemapToolbarLayout")
+        group = QActionGroup(menu)
+        group.setExclusive(True)
+        current = QgsSettings().value(LAYOUT_KEY, "beside")
+        if current not in dict(LAYOUTS):
+            current = "beside"
+        for key, label in LAYOUTS:
+            action = menu.addAction(label)
+            action.setData(key)
+            action.setCheckable(True)
+            group.addAction(action)
+            action.setChecked(key == current)
+        group.triggered.connect(self._select_toolbar_layout)
+        self._apply_toolbar_layout(current)
+
+    def _select_toolbar_layout(self, action):
+        key = action.data()
+        self._apply_toolbar_layout(key)
+        QgsSettings().setValue(LAYOUT_KEY, key)
+
+    def _apply_toolbar_layout(self, key):
+        below = key == "below"
+        style = "ToolButtonTextUnderIcon" if below else "ToolButtonTextBesideIcon"
+        self.button.setToolButtonStyle(enum_value(Qt, "ToolButtonStyle", style))
+        # An en space scales with the UI font and preserves Qt's native menu arrow.
+        self.button.setText("Basemap" if below else "\u2002Basemap")
+        self.button.updateGeometry()
 
     def unload(self):
         if self.renderer is not None:

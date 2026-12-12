@@ -36,7 +36,6 @@ a second and be simple. In QGIS it is not that user friendly:
 |---|---|---|---|
 | Imagery | Imagery, Imagery Hybrid, Imagery Clarity | Esri | Under Esri's terms (ArcGIS account), with Esri attribution |
 | Imagery | Sentinel-2 Cloudless (2025) | EOX | **Non-commercial** (CC BY-NC-SA 4.0) |
-| Imagery | Blue Marble | NASA GIBS | Free and open; low resolution, world view |
 | Streets | OpenStreetMap | OpenStreetMap | Light use with attribution; no bulk or offline download |
 | Streets | Streets | Esri | As Esri above |
 | Streets | Liberty (vector) | OpenFreeMap | Free, no key, commercial use allowed |
@@ -61,6 +60,12 @@ tiles directly in other applications.
 1. Click **Basemap** on the toolbar (or open the **BASEMAP** menu).
 2. Click a basemap. Click another to switch.
 3. To remove the basemap, delete its layer like any other layer.
+
+Choose **BASEMAP > Toolbar layout** to switch between **Wider gap** (the
+default, with the name beside the icon) and **Label below**. QGIS remembers
+your choice in the current profile. The second layout can make the toolbar taller.
+
+NASA Blue Marble is hidden by default. Existing projects keep their layers.
 
 **CARTO key:** click a CARTO basemap (lock icon), follow the link to get a free
 key, paste it once. The key is stored in your QGIS profile; QGIS also saves it in

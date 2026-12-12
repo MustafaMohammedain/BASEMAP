@@ -18,6 +18,14 @@ def test_bundled_catalog_is_valid():
     assert len(ids) >= 12
 
 
+def test_default_imagery_excludes_blue_marble():
+    c = cat.Catalog()
+    assert c.get("nasa_blue_marble") is None
+    assert [b.id for b in c.in_category("imagery")] == [
+        "esri_imagery", "esri_imagery_hybrid", "esri_imagery_clarity", "eox_s2cloudless"
+    ]
+
+
 def test_every_basemap_has_attribution_and_https():
     for b in cat.Catalog().basemaps:
         assert b.attribution, b.id

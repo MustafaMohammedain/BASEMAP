@@ -3,9 +3,9 @@
 from qgis.core import Qgis
 
 try:  # Qt6 / QGIS 4
-    from qgis.PyQt.QtGui import QAction  # noqa: F401
+    from qgis.PyQt.QtGui import QAction, QActionGroup  # noqa: F401
 except ImportError:  # Qt5 / QGIS 3
-    from qgis.PyQt.QtWidgets import QAction  # noqa: F401
+    from qgis.PyQt.QtWidgets import QAction, QActionGroup  # noqa: F401
 
 
 def enum_value(owner, enum_name, member):
