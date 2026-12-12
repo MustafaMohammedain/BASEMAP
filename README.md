@@ -9,6 +9,10 @@ One click. One basemap.</p>
 
 <p align="center"><img src="docs/gallery.png" width="420" alt="BASEMAP basemap gallery"></p>
 
+## Version 1.0.1
+
+The gallery shows a world overview while a thumbnail is missing. Voyager, Positron, Dark Matter and Outdoor have separate colour schemes. These overviews use country outlines from the QGIS world map (Natural Earth) and approximate each style. A successful provider render replaces the overview. Access keys are still required for keyed maps.
+
 ## Version 1.0.0
 
 - **Terrain & Relief** adds Esri Hillshade, Esri Ocean Base and MapTiler Outdoor v4. The category ID stays `topographic`.

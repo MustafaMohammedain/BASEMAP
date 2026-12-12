@@ -28,6 +28,8 @@ from qgis.PyQt.QtWidgets import (
 
 from .compat import enum_value
 from .thumbnails import thumbnail_path
+from .catalog import PLUGIN_DIR
+import os
 
 THUMB_W, THUMB_H = 118, 74
 COLUMNS = 4
@@ -38,17 +40,11 @@ _E = enum_value  # short alias
 
 
 # ---------------------------------------------------------------- thumbnails
-def _placeholder(basemap):
-    pixmap = QPixmap(THUMB_W, THUMB_H)
-    pixmap.fill(QColor("#e9eff1"))
-    painter = QPainter(pixmap)
-    painter.setPen(QColor("#536371"))
-    font = painter.font()
-    font.setPointSizeF(7.5)
-    painter.setFont(font)
-    painter.drawText(pixmap.rect(), _E(Qt, "AlignmentFlag", "AlignCenter"), "No preview yet")
-    painter.end()
-    return pixmap
+def _fallback(basemap):
+    # Keep these out of thumbnail_path so real renders still populate the cache.
+    specific = {"carto_voyager", "carto_positron", "carto_dark_matter", "maptiler_outdoor"}
+    name = basemap.id if basemap.id in specific else "world"
+    return QPixmap(os.path.join(PLUGIN_DIR, "data", "world", name + ".png"))
 
 
 def _draw_lock(painter, x, y):
@@ -101,8 +97,8 @@ def thumbnail(basemap):
     path = thumbnail_path(basemap.id)
     pixmap = QPixmap(path) if path else QPixmap()
     if pixmap.isNull():
-        pixmap = _placeholder(basemap)
-    else:
+        pixmap = _fallback(basemap)
+    if not pixmap.isNull():
         pixmap = pixmap.scaled(
             THUMB_W,
             THUMB_H,
@@ -136,7 +132,6 @@ class TileButton(QToolButton):
         self.refresh_icon()
         self.setIconSize(QSize(THUMB_W, THUMB_H))
         self.setAccessibleName(basemap.name)
-        self.setToolTip(basemap.tooltip())
         self.setFixedSize(TILE_W, TILE_H)
         self.setStyleSheet(
             "QToolButton { border: 2px solid transparent; border-radius: 8px; padding: 2px; }"
@@ -148,6 +143,10 @@ class TileButton(QToolButton):
 
     def refresh_icon(self):
         self.preview = thumbnail(self.basemap)
+        tip = self.basemap.tooltip()
+        if not thumbnail_path(self.basemap.id):
+            tip += "<br>World overview. Provider preview pending."
+        self.setToolTip(tip)
         self.update()
 
     def paintEvent(self, event):
