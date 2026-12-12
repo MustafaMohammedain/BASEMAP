@@ -4,7 +4,7 @@ import os
 
 from qgis.core import QgsApplication, QgsSettings
 from qgis.PyQt.QtCore import Qt
-from qgis.PyQt.QtGui import QIcon
+from qgis.PyQt.QtGui import QCursor, QIcon
 from qgis.PyQt.QtWidgets import (
     QApplication,
     QInputDialog,
@@ -17,7 +17,7 @@ from qgis.PyQt.QtWidgets import (
 from .basemap_manager import BasemapManager
 from .catalog import PLUGIN_DIR, Catalog, CatalogError
 from .compat import QAction, QActionGroup, enum_value, message_level
-from .gallery_popup import GalleryWidget, thumbnail
+from .gallery_popup import GalleryWidget
 from .keys import KeyStore, ask_for_key
 from .layer_factory import BasemapError, MissingKeyError
 from .thumbnails import ThumbnailRenderer
@@ -25,6 +25,10 @@ from .thumbnails import ThumbnailRenderer
 TITLE = "BASEMAP"
 LAYOUT_KEY = "basemap/toolbarLayout"
 LAYOUTS = (("beside", "Wider gap"), ("below", "Label below"))
+
+
+def menu_icon(name):
+    return QIcon(os.path.join(PLUGIN_DIR, "icons", "menu", name + ".svg"))
 
 
 def user_catalog_path():
@@ -90,24 +94,43 @@ class BasemapPlugin:
         # "BASEMAP" menu in the main menu bar, before Help.
         self.top_menu = QMenu(TITLE, window)
         self.top_menu.setObjectName("BasemapMenu")
+        self.top_menu.setStyleSheet("""
+            QMenu { padding: 5px 9px; min-width: 175px; }
+            QMenu::item { padding: 7px 41px 7px 8px; border-radius: 3px; }
+            QMenu::item:checked { background: rgba(91, 133, 138, 26); }
+            QMenu::indicator {
+                subcontrol-position: right center;
+                subcontrol-origin: padding;
+                right: 8px;
+                width: 13px;
+                height: 13px;
+            }
+            QMenu::item:selected { background: rgba(91, 133, 138, 49); color: palette(text); }
+            QMenu::separator { height: 1px; margin: 5px 7px; background: palette(midlight); }
+        """)
+        gallery_action = self.top_menu.addAction(menu_icon("gallery"), "Open gallery…")
+        gallery_action.triggered.connect(self._open_gallery)
+        self.top_menu.addSeparator()
         for cat_id, cat_name in self.catalog.categories:
             items = self.catalog.in_category(cat_id)
             if not items:
                 continue
-            self.top_menu.addSection(cat_name)
+            icon = cat_id if cat_id in ("imagery", "streets", "topographic", "canvas") else "layers"
+            submenu = self.top_menu.addMenu(menu_icon(icon), cat_name.replace("&", "&&"))
+            submenu.setToolTipsVisible(True)
             for basemap in items:
-                action = QAction(basemap.name, self.top_menu)
+                action = QAction(basemap.name.replace("&", "&&"), submenu)
                 action.setCheckable(True)
                 action.setToolTip(basemap.tooltip())
                 action.triggered.connect(lambda _checked=False, b=basemap.id: self._on_basemap_clicked(b))
-                self.top_menu.addAction(action)
+                submenu.addAction(action)
                 self.basemap_actions[basemap.id] = action
         self.top_menu.addSeparator()
         self._add_toolbar_layout_menu()
         if self.catalog.key_providers():
-            self.top_menu.addAction("API keys...", self._on_keys)
+            keys_action = self.top_menu.addAction(menu_icon("key"), "API keys…")
+            keys_action.triggered.connect(self._on_keys)
         self.top_menu.aboutToShow.connect(self._sync_top_menu)
-        self.top_menu.setToolTipsVisible(True)
 
         menubar = window.menuBar()
         help_menu = self.iface.helpMenu() if hasattr(self.iface, "helpMenu") else None
@@ -117,7 +140,7 @@ class BasemapPlugin:
             menubar.addMenu(self.top_menu)
 
     def _add_toolbar_layout_menu(self):
-        menu = self.top_menu.addMenu("Toolbar layout")
+        menu = self.top_menu.addMenu(menu_icon("layout"), "Toolbar layout")
         menu.setObjectName("BasemapToolbarLayout")
         group = QActionGroup(menu)
         group.setExclusive(True)
@@ -168,6 +191,13 @@ class BasemapPlugin:
     def _message(self, text, level="Info", duration=5):
         self.iface.messageBar().pushMessage(TITLE, text, message_level(level), duration)
 
+    def _open_gallery(self):
+        # Anchor at the menu bar even when the toolbar is hidden.
+        bar = self.iface.mainWindow().menuBar()
+        rect = bar.actionGeometry(self.top_menu.menuAction())
+        pos = bar.mapToGlobal(rect.bottomLeft()) if rect.isValid() else QCursor.pos()
+        self.menu.popup(pos)
+
     def _sync_gallery(self):
         if self.gallery is not None and self.manager is not None:
             self.gallery.set_current(self.manager.current_id())
@@ -178,9 +208,6 @@ class BasemapPlugin:
         current = self.manager.current_id() if self.manager else None
         for basemap_id, action in self.basemap_actions.items():
             action.setChecked(basemap_id == current)
-            action.setIcon(QIcon(thumbnail(self.catalog.get(basemap_id))))
-        if self.renderer is not None:
-            self.renderer.start()
 
     def _on_thumbnail_ready(self, basemap_id):
         if self.gallery is not None:

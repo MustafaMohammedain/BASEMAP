@@ -57,9 +57,9 @@ tiles directly in other applications.
 
 ## Use
 
-1. Click **Basemap** on the toolbar (or open the **BASEMAP** menu).
-2. Click a basemap. Click another to switch.
-3. To remove the basemap, delete its layer like any other layer.
+Open the visual gallery from **Basemap** on the toolbar or **BASEMAP > Open gallery…** in the menu bar. Click a thumbnail to switch maps.
+
+For a compact list, open **BASEMAP** and choose a category. For example, choose **Canvas > Dark Canvas**. A checkmark identifies the active map when you reopen its category. Delete its layer to remove it from the project.
 
 Choose **BASEMAP > Toolbar layout** to switch between **Wider gap** (the
 default, with the name beside the icon) and **Label below**. QGIS remembers
@@ -67,7 +67,7 @@ your choice in the current profile. The second layout can make the toolbar talle
 
 NASA Blue Marble is hidden by default. Existing projects keep their layers.
 
-**CARTO key:** click a CARTO basemap (lock icon), follow the link to get a free
+**CARTO key:** click a CARTO basemap (lock icon in the gallery), follow the link to get a free
 key, paste it once. The key is stored in your QGIS profile; QGIS also saves it in
 the layer source of projects that use a CARTO basemap, so remove that basemap
 before sharing a project file.
