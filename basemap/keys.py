@@ -49,8 +49,8 @@ class KeyDialog(QDialog):
         layout = QVBoxLayout(self)
         intro = QLabel(
             "{name} basemaps need your own API key.<br>"
-            "Get a free key at <a href='{url}'>{url}</a> "
-            "(it is emailed to you), then paste it below.".format(
+            "Get a key at <a href='{url}'>{url}</a> "
+            "and paste it below.".format(
                 name=name, url=provider.get("key_url", "")
             )
         )

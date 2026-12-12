@@ -40,7 +40,7 @@ def test_keyed_entries_use_placeholder():
     for b in c.basemaps:
         has_placeholder = any(layer.needs_key() for layer in b.layers)
         assert bool(b.key) == has_placeholder, b.id
-    assert c.key_providers() == ["carto"]
+    assert c.key_providers() == ["carto", "maptiler"]
     assert c.providers["carto"]["key_url"].startswith("https://")
 
 

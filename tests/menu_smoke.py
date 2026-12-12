@@ -38,6 +38,7 @@ def run(app, directory):
     settings = QSettings(str(directory / "settings.ini"), enum_value(QSettings, "Format", "IniFormat"))
     plugin.QgsSettings = lambda: settings
     plugin.ThumbnailRenderer.start = lambda self: None
+    plugin.Lookup.prepare = lambda self, bm, ready, failed: ready()
     iface.window.resize(720, 550)
     iface.window.show()
     obj = plugin.BasemapPlugin(iface)
@@ -46,11 +47,11 @@ def run(app, directory):
     assert iface.window.menuBar().actions()[0].menu() == obj.top_menu
     actions = obj.top_menu.actions()
     assert [a.text() for a in actions if not a.isSeparator()] == [
-        "Open gallery\u2026", "Imagery", "Streets", "Topographic", "Canvas",
-        "Toolbar layout", "API keys\u2026",
+        "Open gallery\u2026", "Imagery", "Streets", "Terrain && Relief", "Canvas",
+        "Toolbar layout", "Automatic zoom fallback", "API keys\u2026",
     ]
-    assert all(not a.icon().isNull() for a in actions if not a.isSeparator())
-    assert [len(a.menu().actions()) for a in actions[2:6]] == [4, 4, 2, 6]
+    assert all(not a.icon().isNull() for a in actions if not a.isSeparator() and not a.isCheckable())
+    assert [len(a.menu().actions()) for a in actions[2:6]] == [4, 4, 5, 6]
     assert set(obj.basemap_actions) == set(obj.gallery.tiles)
     assert "nasa_blue_marble" not in obj.basemap_actions
     switched = []
@@ -88,7 +89,7 @@ def run(app, directory):
         "basemaps": [
             {"id": "local_map", "name": "Survey & imagery", "category": "local", "provider": "esri",
              "layers": [{"type": "xyz", "url": "https://example.org/{z}/{x}/{y}.png", "attribution": "Test"}]},
-            *[{"id": k, "hidden": True} for k in ("carto_voyager", "carto_positron", "carto_dark_matter")],
+            *[{"id": k, "hidden": True} for k in ("carto_voyager", "carto_positron", "carto_dark_matter", "maptiler_outdoor")],
         ]
     }), encoding="utf-8")
     obj = plugin.BasemapPlugin(iface)

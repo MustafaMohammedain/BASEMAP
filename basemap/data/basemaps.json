@@ -12,7 +12,7 @@
     },
     {
       "id": "topographic",
-      "name": "Topographic"
+      "name": "Terrain & Relief"
     },
     {
       "id": "canvas",
@@ -55,6 +55,12 @@
       "name": "NASA GIBS",
       "terms_url": "https://www.earthdata.nasa.gov/engage/open-data-services-software-policies",
       "note": "NASA imagery is free and open. Credit NASA."
+    },
+    "maptiler": {
+      "name": "MapTiler",
+      "key_url": "https://cloud.maptiler.com/account/keys/",
+      "terms_url": "https://www.maptiler.com/terms/",
+      "note": "Use your own MapTiler key. Plan limits and attribution rules apply."
     }
   },
   "basemaps": [
@@ -379,6 +385,55 @@
           "zmin": 0,
           "zmax": 20,
           "attribution": "(c) OpenStreetMap contributors (c) CARTO"
+        }
+      ]
+    },
+    {
+      "id": "esri_hillshade",
+      "name": "Hillshade",
+      "category": "topographic",
+      "provider": "esri",
+      "license": "Esri terms of use",
+      "layers": [
+        {
+          "type": "xyz",
+          "url": "https://services.arcgisonline.com/arcgis/rest/services/Elevation/World_Hillshade/MapServer/tile/{z}/{y}/{x}",
+          "zmin": 0,
+          "zmax": 16,
+          "attribution": "Powered by Esri | Esri, Airbus, USGS, NGA, NASA, CGIAR and the GIS User Community"
+        }
+      ]
+    },
+    {
+      "id": "maptiler_outdoor",
+      "name": "Outdoor",
+      "category": "topographic",
+      "provider": "maptiler",
+      "license": "MapTiler terms and data attribution",
+      "layers": [
+        {
+          "type": "xyz",
+          "url": "https://api.maptiler.com/maps/outdoor-v4/256/{z}/{x}/{y}.png?key={apikey}",
+          "zmin": 0,
+          "zmax": 20,
+          "attribution": "© MapTiler © OpenStreetMap contributors"
+        }
+      ],
+      "key": "maptiler"
+    },
+    {
+      "id": "esri_ocean",
+      "name": "Ocean",
+      "category": "topographic",
+      "provider": "esri",
+      "license": "Esri terms of use",
+      "layers": [
+        {
+          "type": "xyz",
+          "url": "https://services.arcgisonline.com/arcgis/rest/services/Ocean/World_Ocean_Base/MapServer/tile/{z}/{y}/{x}",
+          "zmin": 0,
+          "zmax": 13,
+          "attribution": "Powered by Esri | Esri, GEBCO, NOAA, National Geographic and contributors"
         }
       ]
     }

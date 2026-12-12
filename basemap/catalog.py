@@ -74,7 +74,7 @@ class Basemap:
             "<i>{}</i>".format(_esc(self.attribution)) if self.attribution else "",
         ]
         if self.key:
-            lines.append("Requires your own free API key.")
+            lines.append("Requires your own API key.")
         return "<br>".join(line for line in lines if line)
 
 

@@ -72,7 +72,7 @@ def _load_disk_cache():
 def store_vector_source(style_url, resolved, cache=None):
     """Remember a resolved source in memory and in the QGIS settings."""
     if cache is not None:
-        cache[style_url] = resolved
+        cache[style_url] = (time.time(), resolved)
     disk = _load_disk_cache()
     disk[style_url] = {"t": time.time(), "v": list(resolved)}
     QgsSettings().setValue(VECTOR_CACHE_KEY, json.dumps(disk))
@@ -81,12 +81,15 @@ def store_vector_source(style_url, resolved, cache=None):
 def cached_vector_source(style_url, cache=None):
     """Return a resolved source without any network call, or None."""
     if cache is not None and style_url in cache:
-        return cache[style_url]
+        stamp, value = cache[style_url]
+        if time.time() - stamp < VECTOR_CACHE_TTL:
+            return value
+        cache.pop(style_url)
     entry = _load_disk_cache().get(style_url)
     if entry and time.time() - entry.get("t", 0) < VECTOR_CACHE_TTL:
         resolved = tuple(entry["v"])
         if cache is not None:
-            cache[style_url] = resolved
+            cache[style_url] = (entry["t"], resolved)
         return resolved
     return None
 

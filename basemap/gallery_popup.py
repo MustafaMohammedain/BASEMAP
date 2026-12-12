@@ -13,7 +13,7 @@ from qgis.PyQt.QtGui import (
     QPixmap,
 )
 from qgis.PyQt.QtWidgets import (
-    QComboBox,
+    QCheckBox, QSlider, QSpinBox, QComboBox,
     QFrame,
     QGridLayout,
     QHBoxLayout,
@@ -29,50 +29,24 @@ from qgis.PyQt.QtWidgets import (
 from .compat import enum_value
 from .thumbnails import thumbnail_path
 
-THUMB_W, THUMB_H = 92, 60
+THUMB_W, THUMB_H = 118, 74
 COLUMNS = 4
-TILE_W, TILE_H = 108, 110
+TILE_W, TILE_H = 132, 129
 RADIUS = 6
 
 _E = enum_value  # short alias
 
 
 # ---------------------------------------------------------------- thumbnails
-_PLACEHOLDER_COLORS = {
-    "imagery": ("#4f5d3a", "#9b8a5f", "#c9b88f"),
-    "streets": ("#f3efe7", "#f2efe9", "#f5b94f"),
-    "topographic": ("#dfe8cf", "#cfdcb6", "#9fb57a"),
-    "canvas": ("#ececec", "#dedede", "#bdbdbd"),
-    "dark": ("#2a2c30", "#1f2124", "#5c6066"),
-}
-
-
 def _placeholder(basemap):
-    """Simple drawn preview used until a real thumbnail PNG exists."""
-    key = "dark" if "dark" in basemap.id else basemap.category
-    top, bottom, accent = _PLACEHOLDER_COLORS.get(key, _PLACEHOLDER_COLORS["canvas"])
     pixmap = QPixmap(THUMB_W, THUMB_H)
+    pixmap.fill(QColor("#e9eff1"))
     painter = QPainter(pixmap)
-    painter.setRenderHint(_E(QPainter, "RenderHint", "Antialiasing"))
-    gradient = QLinearGradient(0, 0, 0, THUMB_H)
-    gradient.setColorAt(0, QColor(top))
-    gradient.setColorAt(1, QColor(bottom))
-    painter.fillRect(0, 0, THUMB_W, THUMB_H, QBrush(gradient))
-
-    pen = QPen(QColor(accent))
-    pen.setWidthF(2.0)
-    painter.setPen(pen)
-    for i, (y0, y1) in enumerate(((20, 60), (50, 30), (70, 75))):
-        path = QPainterPath()
-        path.moveTo(-5, y0)
-        path.cubicTo(40, y0 - 18 + i * 9, 80, y1 + 20, THUMB_W + 5, y1)
-        painter.drawPath(path)
-
-    painter.setPen(QColor(255, 255, 255, 200) if key in ("imagery", "dark") else QColor(0, 0, 0, 140))
-    font = QFont()
-    font.setPointSizeF(6.5)
+    painter.setPen(QColor("#536371"))
+    font = painter.font()
+    font.setPointSizeF(7.5)
     painter.setFont(font)
-    painter.drawText(6, THUMB_H - 6, basemap.provider_name)
+    painter.drawText(pixmap.rect(), _E(Qt, "AlignmentFlag", "AlignCenter"), "No preview yet")
     painter.end()
     return pixmap
 
@@ -161,32 +135,42 @@ class TileButton(QToolButton):
         self.setToolButtonStyle(_E(Qt, "ToolButtonStyle", "ToolButtonTextUnderIcon"))
         self.refresh_icon()
         self.setIconSize(QSize(THUMB_W, THUMB_H))
-        self.setText(self._wrap(basemap.name))
+        self.setAccessibleName(basemap.name)
         self.setToolTip(basemap.tooltip())
         self.setFixedSize(TILE_W, TILE_H)
         self.setStyleSheet(
             "QToolButton { border: 2px solid transparent; border-radius: 8px; padding: 2px; }"
             "QToolButton:hover { border-color: palette(mid); }"
-            "QToolButton:checked { border-color: palette(highlight);"
-            " background: palette(alternate-base); }"
+            "QToolButton:checked { border-color: transparent;"
+            " background: rgba(91,133,138,26); }"
         )
 
 
     def refresh_icon(self):
-        self.setIcon(QIcon(thumbnail(self.basemap)))
+        self.preview = thumbnail(self.basemap)
+        self.update()
 
-    def _wrap(self, text):
-        """Break long names over two lines (QToolButton does not word-wrap)."""
-        metrics = self.fontMetrics()
-        if metrics.boundingRect(text).width() <= TILE_W - 12 or " " not in text:
-            return text
-        words = text.split(" ")
-        best = min(
-            range(1, len(words)),
-            key=lambda i: abs(len(" ".join(words[:i])) - len(" ".join(words[i:]))),
-        )
-        return " ".join(words[:best]) + "\n" + " ".join(words[best:])
-
+    def paintEvent(self, event):
+        super().paintEvent(event)
+        p = QPainter(self)
+        p.drawPixmap(7, 6, self.preview)
+        p.setPen(self.palette().buttonText().color())
+        f = self.font()
+        f.setBold(True)
+        p.setFont(f)
+        elide = _E(Qt, "TextElideMode", "ElideRight")
+        p.drawText(7, 99, p.fontMetrics().elidedText(self.basemap.name, elide, TILE_W-14))
+        p.setFont(self.font())
+        color = self.palette().buttonText().color()
+        color.setAlpha(185)
+        p.setPen(color)
+        p.drawText(7, 118, p.fontMetrics().elidedText(self.basemap.provider_name, elide, TILE_W-32))
+        if self.isChecked():
+            p.setRenderHint(_E(QPainter, "RenderHint", "Antialiasing"))
+            p.setPen(QPen(color, 2))
+            p.drawLine(114, 113, 117, 116)
+            p.drawLine(117, 116, 124, 109)
+        p.end()
 
 class GalleryWidget(QWidget):
     basemapClicked = pyqtSignal(str)
@@ -255,6 +239,12 @@ class GalleryWidget(QWidget):
         outer.addWidget(self.scroll, 1)
 
         footer = QHBoxLayout()
+        self.active = QLabel("No active basemap")
+        self.active.setTextFormat(_E(Qt, "TextFormat", "PlainText"))
+        footer.addWidget(self.active)
+        self.info = QPushButton("Provider info")
+        self.info.setFlat(True)
+        footer.addWidget(self.info)
         footer.addStretch(1)
         if catalog.key_providers():
             keys = QPushButton("API keys...")
@@ -263,14 +253,35 @@ class GalleryWidget(QWidget):
             footer.addWidget(keys)
         outer.addLayout(footer)
 
+        controls = QHBoxLayout()
+        controls.addWidget(QLabel("Opacity"))
+        self.opacity = QSlider(_E(Qt, "Orientation", "Horizontal"))
+        self.percent = QSpinBox()
+        self.percent.setSuffix("%")
+        for widget in (self.opacity, self.percent):
+            widget.setRange(0, 100)
+            widget.setAccessibleName("Basemap opacity")
+            controls.addWidget(widget)
+        self.opacity.valueChanged.connect(self.percent.setValue)
+        self.percent.valueChanged.connect(self.opacity.setValue)
+        self.labels = QCheckBox("Labels")
+        self.labels.setToolTip("Toggle separate reference layers when available.")
+        controls.addWidget(self.labels)
+        self.zoom = QSpinBox()
+        self.zoom.setSpecialValueText("Auto")
+        self.zoom.setToolTip("Maximum XYZ zoom. Auto uses source limits and missing-tile fallback.")
+        self.zoom.setAccessibleName("Maximum raster zoom")
+        controls.addWidget(QLabel("Max zoom"))
+        controls.addWidget(self.zoom)
+        outer.addLayout(controls)
         width = COLUMNS * TILE_W + (COLUMNS - 1) * 4 + 16 + 18  # margins + scrollbar
         self.setFixedWidth(width)
         self.setMinimumHeight(300)
-        self.setMaximumHeight(440)
+        self.setMaximumHeight(570)
         self.setSizePolicy(_E(QSizePolicy, "Policy", "Fixed"), _E(QSizePolicy, "Policy", "Preferred"))
 
     def sizeHint(self):
-        return QSize(self.width(), 430)
+        return QSize(self.width(), 555)
 
     def _apply_filter(self):
         wanted = self.filter.currentData()

@@ -26,7 +26,7 @@ from qgis.PyQt.QtGui import QColor
 REPO_DIR = r"D:\PROJECTS & APPS\03 GeoTools\BASEMAP"
 OUT_DIR = os.path.join(REPO_DIR, "basemap", "data", "thumbnails")
 
-SIZE = (184, 120)  # 2x the gallery thumbnail (92 x 60) for sharp HiDPI icons
+SIZE = (236, 148)  # 2x the gallery thumbnail (118 x 74) for sharp HiDPI icons
 ONLY = []  # e.g. ["esri_imagery"] to render a subset
 
 
@@ -45,7 +45,7 @@ def load_plugin_modules():
 
 
 def extent_3857():
-    """Same world view the plugin uses for its automatic thumbnails."""
+    """World view for optional locally generated previews."""
     half_w = 20037508.342789244
     half_h = half_w * SIZE[1] / SIZE[0]
     return QgsRectangle(-half_w, 1500000.0 - half_h, half_w, 1500000.0 + half_h)

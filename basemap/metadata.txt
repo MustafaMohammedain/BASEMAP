@@ -4,8 +4,8 @@ qgisMinimumVersion=3.28
 qgisMaximumVersion=4.99
 supportsQt6=True
 description=One-click basemap gallery for QGIS.
-about=Adding a basemap should take one click. BASEMAP replaces searching through service lists and busy provider dialogs with a single "Basemap" button and a visual basemap gallery of common basemaps: Esri imagery and maps, Sentinel-2 Cloudless, OpenStreetMap, OpenTopoMap, OpenFreeMap vector basemaps, and CARTO (with your own free key). Clicking a basemap replaces the current one, so a project always holds exactly one basemap and your own layers are never touched. Provider, licence and attribution are shown for every basemap and written into the layer metadata.
-version=0.5.0
+about=Adding a basemap should take one click. BASEMAP replaces searching through service lists and busy provider dialogs with a single "Basemap" button and a visual basemap gallery of common basemaps: Esri imagery and maps, Sentinel-2 Cloudless, OpenStreetMap, OpenTopoMap, OpenFreeMap vector basemaps, Hillshade, Ocean, CARTO and MapTiler Outdoor (bring your own key for CARTO and MapTiler). Clicking a basemap replaces the current one, so a project always holds exactly one basemap and your own layers are never touched. Provider, licence and attribution are shown for every basemap and written into the layer metadata.
+version=1.0.0
 author=Mustafa Mohammedain
 email=mustafazadk@gmail.com
 homepage=https://github.com/MustafaMohammedain/basemap
@@ -17,7 +17,8 @@ icon=icons/basemap.svg
 experimental=False
 deprecated=False
 hasProcessingProvider=no
-changelog=0.5.0 - Added a compact BASEMAP menu with category submenus, an active map checkmark and direct access to the gallery. Marked the release as non-experimental.
+changelog=1.0.0 - Added Hillshade, Outdoor and Ocean, gallery controls, cached world thumbnails, asynchronous vector lookup and raster zoom fallback.
+    0.5.0 - Added a compact BASEMAP menu with category submenus, an active map checkmark and direct access to the gallery. Marked the release as non-experimental.
     0.4.0 - Added Wider gap and Label below toolbar layouts, saved per profile. Hid Blue Marble and updated the D2 logo.
     0.3.0 - New logo; Imagery Clarity, Sentinel-2 Cloudless (NC) and Blue Marble added; world thumbnails with rounded corners; 4-column gallery; removed "Remove basemap" and "Rebuild thumbnails".
     0.2.0 - BASEMAP menu in the menu bar; thumbnails rendered automatically in the background; smaller gallery; single basemaps added as a plain layer (no group); vector-tile sources cached for a day.

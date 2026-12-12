@@ -9,6 +9,16 @@ One click. One basemap.</p>
 
 <p align="center"><img src="docs/gallery.png" width="420" alt="BASEMAP basemap gallery"></p>
 
+## Version 1.0.0
+
+- **Terrain & Relief** adds Esri Hillshade, Esri Ocean Base and MapTiler Outdoor v4. The category ID stays `topographic`.
+- The gallery reuses world thumbnails from the QGIS profile. Missing previews render in the background when you open the gallery. Keyed maps require a configured key. The selected layer uses the provider service. Open **Provider info** for credits and use conditions.
+- **Opacity** adjusts all parts of the current basemap. **Labels** toggles separate reference layers on Imagery Hybrid and both Esri gray canvases. Labels baked into other maps cannot be hidden separately.
+- **Max zoom** sets a ceiling on the active XYZ base layer. Choose a smaller value for providers returning a blank picture at high zoom. Auto uses the catalog ceiling and lets QGIS enlarge the last available level.
+- **BASEMAP > Automatic zoom fallback** responds to HTTP 404 and 410 for the centre tile by reducing the base layer ceiling across the view, up to six levels. Missing tiles are remembered for five minutes. The ceiling resets when the centre leaves the affected area. Errors at the edges, blank successful responses and missing reference layers are outside this check. Enlarging a tile adds no spatial detail.
+- Selecting an already loaded, complete keyless map reuses it. Public vector source lookup runs asynchronously. QGIS can still spend time loading the style and rendering tiles.
+- MapTiler requires a personal key from [MapTiler Cloud](https://cloud.maptiler.com/account/keys/). Keep provider attribution visible and check usage limits. API keys can appear in saved project layers. Remove keyed layers before sharing projects.
+
 ## Why BASEMAP?
 
 A basemap is the first layer of almost every project, so adding one should take
@@ -17,9 +27,9 @@ a second and be simple. In QGIS it is not that user friendly:
 | The pain | What BASEMAP does instead |
 |---|---|
 | **You have to know what to look for.** Search boxes and long service lists make you type a name, scroll results and guess which entry is the right one. | **You see it.** One button opens a visual basemap gallery. You pick the map that looks right. |
-| **Busy interfaces.** Provider lists, tabs, import/export and editing buttons crowd out the one thing you came to do. | **Simple UI.** One clean basemap gallery in four categories (Imagery, Streets, Topographic, Canvas). No tabs, no import/export, no management screens. |
+| **Busy interfaces.** Provider lists, tabs, import/export and editing buttons crowd out the one thing you came to do. | **Simple UI.** One clean basemap gallery in four categories (Imagery, Streets, Terrain & Relief, Canvas). No tabs, no import/export, no management screens. |
 | **Basemaps pile up.** Every new basemap is another layer on top of the last one. | **Click to replace.** Picking a basemap swaps out the current one, in the same place. Your own layers are never touched. |
-| **Setup before you start.** URLs, connections and API keys stand between you and the map. | **Nothing to set up.** Every basemap works on first click. Only CARTO asks for a free key, once. |
+| **Setup before you start.** URLs, connections and API keys stand between you and the map. | **Nothing to set up.** Most maps need no key entry. CARTO and MapTiler require keys. |
 | **Unclear terms.** It is often not obvious who provides a basemap or whether you may use it commercially. | **Licences in plain view.** Each basemap shows its provider and licence. Attribution goes into the layer metadata. Non-commercial sources carry an **NC** badge. |
 
 ## Features
@@ -40,8 +50,10 @@ a second and be simple. In QGIS it is not that user friendly:
 | Streets | Streets | Esri | As Esri above |
 | Streets | Liberty (vector) | OpenFreeMap | Free, no key, commercial use allowed |
 | Streets | Voyager | CARTO | Your free CARTO key |
-| Topographic | Topographic | Esri | As Esri above |
-| Topographic | OpenTopoMap | OpenTopoMap | CC-BY-SA |
+| Terrain & Relief | Topographic | Esri | As Esri above |
+| Terrain & Relief | OpenTopoMap | OpenTopoMap | CC-BY-SA |
+| Terrain & Relief | Hillshade, Ocean | Esri | Esri account and attribution |
+| Terrain & Relief | Outdoor v4 | MapTiler | Personal key and provider attribution |
 | Canvas | Light Gray Canvas, Dark Gray Canvas | Esri | As Esri above |
 | Canvas | Light Canvas, Dark Canvas (vector) | OpenFreeMap | Free, no key, commercial use allowed |
 | Canvas | Positron, Dark Matter | CARTO | Your free CARTO key |
@@ -100,7 +112,7 @@ BASEMAP/
 ├── basemap/                 # the plugin package (this is what gets zipped)
 │   ├── plugin.py            # toolbar button and menu
 │   ├── gallery_popup.py     # thumbnail gallery
-│   ├── thumbnails.py        # background thumbnail rendering + cache
+│   ├── thumbnails.py        # world preview rendering and cache
 │   ├── catalog.py           # bundled + user catalog
 │   ├── layer_factory.py     # XYZ and vector-tile layers
 │   ├── basemap_manager.py   # one-basemap swap logic
@@ -111,7 +123,7 @@ BASEMAP/
 │   ├── check_catalog.py     # run in the QGIS Python console: tests every basemap
 │   ├── render_thumbnails.py # optional: bake thumbnails into the plugin
 │   └── build_zip.py         # python tools/build_zip.py -> dist/basemap-<version>.zip
-├── tests/                   # catalog tests (pytest, no QGIS needed)
+├── tests/                   # catalog tests plus standalone QGIS smoke tests
 └── docs/                    # logo and screenshots
 ```
 

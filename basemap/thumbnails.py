@@ -3,7 +3,6 @@
 The first time the gallery opens, each basemap without a thumbnail is rendered
 once (the whole world) and saved in the QGIS profile.
 Rendering is non-blocking: one basemap at a time, so QGIS stays responsive.
-Thumbnails shipped in ``data/thumbnails`` (if any) are used first.
 """
 
 import json
@@ -33,7 +32,7 @@ from .layer_factory import (
 
 BUNDLED_DIR = os.path.join(PLUGIN_DIR, "data", "thumbnails")
 
-SIZE = (184, 120)  # 2x the gallery thumbnail, for sharp icons
+SIZE = (236, 148)  # 2x the gallery thumbnail, for sharp icons
 WORLD_X = 20037508.342789244  # Web Mercator half-width
 CENTER_Y = 1500000.0  # shift north a little: less Antarctica, more land
 
@@ -45,11 +44,10 @@ def cache_dir():
 
 def thumbnail_path(basemap_id):
     """Existing thumbnail file for a basemap, or ''."""
-    for folder in (BUNDLED_DIR, cache_dir()):
-        path = os.path.join(folder, basemap_id + ".png")
-        if os.path.exists(path):
-            return path
-    return ""
+    if not basemap_id or os.path.basename(basemap_id) != basemap_id:
+        return ""
+    path = os.path.join(cache_dir(), basemap_id + ".png")
+    return path if os.path.exists(path) else ""
 
 
 def _extent():
@@ -92,6 +90,7 @@ class ThumbnailRenderer(QObject):
 
     def stop(self):
         self.queue = []
+        self.current = None
         if self.job is not None:
             self.job.cancelWithoutBlocking()
         if self.reply is not None:
@@ -125,7 +124,8 @@ class ThumbnailRenderer(QObject):
             except ValueError:
                 pass
             reply.deleteLater()
-            callback(data)
+            if self.current is not None:
+                callback(data)
 
         reply.finished.connect(finished)
 
@@ -174,9 +174,13 @@ class ThumbnailRenderer(QObject):
 
     def _on_rendered(self):
         job, basemap_id = self.job, self.current
-        if job is None:
+        if job is None or basemap_id is None:
             return
-        if job.errors():
+        image = job.renderedImage()
+        if job.errors() or image.isNull() or all(
+            image.pixel(x, y) == image.pixel(0, 0)
+            for x in range(0, image.width(), 6) for y in range(0, image.height(), 6)
+        ):
             self.failed.add(basemap_id)
         else:
             os.makedirs(cache_dir(), exist_ok=True)
