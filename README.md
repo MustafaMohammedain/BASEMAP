@@ -9,6 +9,19 @@ One click. One basemap.</p>
 
 <p align="center"><img src="docs/gallery.png" width="420" alt="BASEMAP basemap gallery"></p>
 
+## Why BASEMAP?
+
+A basemap is the first layer of almost every project, so adding one should take
+a second and be simple. In QGIS it is not that user friendly:
+
+| The pain | What BASEMAP does instead |
+|---|---|
+| **You have to know what to look for.** Search boxes and long service lists make you type a name, scroll results and guess which entry is the right one. | **You see it.** One button opens a visual basemap gallery. You pick the map that looks right. |
+| **Busy interfaces.** Provider lists, tabs, import/export and editing buttons crowd out the one thing you came to do. | **Simple UI.** One clean basemap gallery in four categories (Imagery, Streets, Terrain & Relief, Canvas). No tabs, no import/export, no management screens. |
+| **Basemaps pile up.** Every new basemap is another layer on top of the last one. | **Click to replace.** Picking a basemap swaps out the current one, in the same place. Your own layers are never touched. |
+| **Setup before you start.** URLs, connections and API keys stand between you and the map. | **Nothing to set up.** Most maps need no key entry. CARTO and MapTiler require keys. |
+| **Unclear terms.** It is often not obvious who provides a basemap or whether you may use it commercially. | **Licences in plain view.** Each basemap shows its provider and licence. Attribution goes into the layer metadata. Non-commercial sources carry an **NC** badge. |
+
 ## Version 1.0.1
 
 The gallery shows a world overview while a thumbnail is missing. Voyager, Positron, Dark Matter and Outdoor have separate colour schemes. These overviews use country outlines from the QGIS world map (Natural Earth) and approximate each style. A successful provider render replaces the overview. Access keys are still required for keyed maps.
@@ -22,19 +35,6 @@ The gallery shows a world overview while a thumbnail is missing. Voyager, Positr
 - **BASEMAP > Automatic zoom fallback** responds to HTTP 404 and 410 for the centre tile by reducing the base layer ceiling across the view, up to six levels. Missing tiles are remembered for five minutes. The ceiling resets when the centre leaves the affected area. Errors at the edges, blank successful responses and missing reference layers are outside this check. Enlarging a tile adds no spatial detail.
 - Selecting an already loaded, complete keyless map reuses it. Public vector source lookup runs asynchronously. QGIS can still spend time loading the style and rendering tiles.
 - MapTiler requires a personal key from [MapTiler Cloud](https://cloud.maptiler.com/account/keys/). Keep provider attribution visible and check usage limits. API keys can appear in saved project layers. Remove keyed layers before sharing projects.
-
-## Why BASEMAP?
-
-A basemap is the first layer of almost every project, so adding one should take
-a second and be simple. In QGIS it is not that user friendly:
-
-| The pain | What BASEMAP does instead |
-|---|---|
-| **You have to know what to look for.** Search boxes and long service lists make you type a name, scroll results and guess which entry is the right one. | **You see it.** One button opens a visual basemap gallery. You pick the map that looks right. |
-| **Busy interfaces.** Provider lists, tabs, import/export and editing buttons crowd out the one thing you came to do. | **Simple UI.** One clean basemap gallery in four categories (Imagery, Streets, Terrain & Relief, Canvas). No tabs, no import/export, no management screens. |
-| **Basemaps pile up.** Every new basemap is another layer on top of the last one. | **Click to replace.** Picking a basemap swaps out the current one, in the same place. Your own layers are never touched. |
-| **Setup before you start.** URLs, connections and API keys stand between you and the map. | **Nothing to set up.** Most maps need no key entry. CARTO and MapTiler require keys. |
-| **Unclear terms.** It is often not obvious who provides a basemap or whether you may use it commercially. | **Licences in plain view.** Each basemap shows its provider and licence. Attribution goes into the layer metadata. Non-commercial sources carry an **NC** badge. |
 
 ## Features
 
