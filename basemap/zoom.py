@@ -89,8 +89,10 @@ class ZoomGuard:
                     yield layer, d
 
     def finished(self, reply):
+        if not self.enabled:
+            return
         status = reply.attribute(enum_value(QNetworkRequest, "Attribute", "HttpStatusCodeAttribute"))
-        if not self.enabled or status not in (404, 410):
+        if status not in (404, 410):
             return
         url = reply.request().url().toString().split("?")[0]
         for layer, d in self.bases():

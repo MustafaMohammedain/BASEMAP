@@ -1,8 +1,8 @@
-"""BASEMAP: a one-click basemap gallery for QGIS."""
+"""BASEMAP: a one-click basemap gallery for QGIS (with Favorites, Overlays, and Live Terrarium DEM)."""
 
 import os
 
-from qgis.core import QgsApplication, QgsSettings, QgsProject, QgsRasterLayer
+from qgis.core import QgsApplication, QgsProject, QgsRasterLayer, QgsSettings
 from qgis.PyQt.QtCore import Qt
 from qgis.PyQt.QtGui import QCursor, QIcon
 from qgis.PyQt.QtWidgets import (
@@ -17,13 +17,13 @@ from qgis.PyQt.QtWidgets import (
 from .basemap_manager import BasemapManager
 from .catalog import PLUGIN_DIR, Catalog, CatalogError
 from .compat import QAction, QActionGroup, enum_value, message_level
+from .favorites import FavoriteStore
 from .gallery_popup import GalleryWidget
 from .keys import KeyStore, ask_for_key
-from .layer_factory import BasemapError, MissingKeyError
-from .vector_lookup import Lookup
+from .layer_factory import PROP_ID, PROP_ROLE, BasemapError, MissingKeyError
 from .thumbnails import ThumbnailRenderer
+from .vector_lookup import Lookup
 from .zoom import ZoomGuard, ceiling, limit
-from .layer_factory import PROP_ID, PROP_ROLE
 
 TITLE = "BASEMAP"
 LAYOUT_KEY = "basemap/toolbarLayout"
@@ -31,7 +31,10 @@ LAYOUTS = (("beside", "Wider gap"), ("below", "Label below"))
 
 
 def menu_icon(name):
-    return QIcon(os.path.join(PLUGIN_DIR, "icons", "menu", name + ".svg"))
+    path = os.path.join(PLUGIN_DIR, "icons", "menu", name + ".svg")
+    if not os.path.exists(path):
+        path = os.path.join(PLUGIN_DIR, "icons", "menu", "layers.svg")
+    return QIcon(path)
 
 
 def user_catalog_path():
@@ -45,6 +48,7 @@ class BasemapPlugin:
         self.button = None
         self.menu = None  # popup behind the toolbar button
         self.top_menu = None  # "BASEMAP" in the main menu bar
+        self.fav_menu = None
         self.gallery = None
         self.catalog = None
         self.manager = None
@@ -52,6 +56,7 @@ class BasemapPlugin:
         self._current, self._ids = None, []
         self.basemap_actions = {}
         self.key_store = KeyStore()
+        self.favorites = FavoriteStore()
 
     # ---------------------------------------------------------------- setup
     def initGui(self):
@@ -72,10 +77,11 @@ class BasemapPlugin:
         window = self.iface.mainWindow()
 
         # Toolbar button with the thumbnail gallery.
-        self.gallery = GalleryWidget(self.catalog)
+        self.gallery = GalleryWidget(self.catalog, favorite_store=self.favorites)
         self.renderer = ThumbnailRenderer(self.catalog, self.key_store, self.manager._vector_cache)
         self.renderer.thumbnailReady.connect(self.gallery.update_thumbnail)
         self.gallery.basemapClicked.connect(self._on_basemap_clicked)
+        self.gallery.favoriteToggled.connect(self._on_favorite_toggled)
         self.gallery.keysClicked.connect(self._on_keys)
         self.gallery.info.clicked.connect(self._provider_info)
         self.gallery.opacity.valueChanged.connect(self._opacity)
@@ -87,6 +93,7 @@ class BasemapPlugin:
         widget_action.setDefaultWidget(self.gallery)
         self.menu.addAction(widget_action)
         self.menu.aboutToShow.connect(self._sync_gallery)
+        self.menu.aboutToHide.connect(self._pause_thumbnails)
 
         self.button = QToolButton()
         self.button.setIcon(icon)
@@ -120,13 +127,14 @@ class BasemapPlugin:
         """)
         gallery_action = self.top_menu.addAction(menu_icon("gallery"), "Open gallery…")
         gallery_action.triggered.connect(self._open_gallery)
+        self.fav_menu = self.top_menu.addMenu(menu_icon("layers"), "Favorites")
         self.top_menu.addSeparator()
         for cat_id, cat_name in self.catalog.categories:
             items = self.catalog.in_category(cat_id)
             if not items:
                 continue
-            icon = cat_id if cat_id in ("imagery", "streets", "topographic", "canvas") else "layers"
-            submenu = self.top_menu.addMenu(menu_icon(icon), cat_name.replace("&", "&&"))
+            icon_name = cat_id if cat_id in ("imagery", "streets", "topographic", "canvas") else "layers"
+            submenu = self.top_menu.addMenu(menu_icon(icon_name), cat_name.replace("&", "&&"))
             submenu.setToolTipsVisible(True)
             for basemap in items:
                 action = QAction(basemap.name.replace("&", "&&"), submenu)
@@ -185,7 +193,6 @@ class BasemapPlugin:
         below = key == "below"
         style = "ToolButtonTextUnderIcon" if below else "ToolButtonTextBesideIcon"
         self.button.setToolButtonStyle(enum_value(Qt, "ToolButtonStyle", style))
-        # An en space scales with the UI font and preserves Qt's native menu arrow.
         self.button.setText("Basemap" if below else "\u2002Basemap")
         self.button.updateGeometry()
 
@@ -217,7 +224,6 @@ class BasemapPlugin:
         self.iface.messageBar().pushMessage(TITLE, text, message_level(level), duration)
 
     def _open_gallery(self):
-        # Anchor at the menu bar even when the toolbar is hidden.
         bar = self.iface.mainWindow().menuBar()
         rect = bar.actionGeometry(self.top_menu.menuAction())
         pos = bar.mapToGlobal(rect.bottomLeft()) if rect.isValid() else QCursor.pos()
@@ -235,10 +241,16 @@ class BasemapPlugin:
         g = self.gallery
         self._current = self.manager.current_id()
         self._ids = self.manager._plugin_layer_ids()
+        active_overlays = self.manager.active_overlay_ids()
         bm = self.catalog.get(self._current)
-        g.set_current(self._current)
-        g.active.setText(g.fontMetrics().elidedText(bm.name if bm else "No active basemap",
-                         enum_value(Qt, "TextElideMode", "ElideRight"), 210))
+        g.set_state(self._current, active_overlays)
+        g.active.setText(
+            g.fontMetrics().elidedText(
+                bm.name if bm else "No active basemap",
+                enum_value(Qt, "TextElideMode", "ElideRight"),
+                210,
+            )
+        )
         g.info.setEnabled(bool(bm))
         parts = list(self._parts())
         base = next((l for l in parts if l.customProperty(PROP_ROLE) == "base"), None)
@@ -246,7 +258,7 @@ class BasemapPlugin:
         raster = isinstance(base, QgsRasterLayer) and ceiling(base) is not None
         for w in (g.opacity, g.percent, g.labels, g.zoom):
             w.blockSignals(True)
-        value = round(base.opacity()*100) if base else 100
+        value = round(base.opacity() * 100) if base else 100
         for w in (g.opacity, g.percent):
             w.setEnabled(bool(base))
             w.setValue(value)
@@ -284,20 +296,63 @@ class BasemapPlugin:
         bm = self.catalog.get(self._current)
         if bm:
             self.menu.hide()
-            QMessageBox.information(self.iface.mainWindow(), "Provider information", bm.tooltip())
+            body = (
+                bm.tooltip()
+                + "<br><br><small>BASEMAP does not host tiles or grant data rights. "
+                "You are solely responsible for complying with the provider's terms, "
+                "attribution, and any export, caching, or commercial-use restrictions.</small>"
+            )
+            QMessageBox.information(self.iface.mainWindow(), "Provider information", body)
 
     def _sync_top_menu(self):
         current = self.manager.current_id() if self.manager else None
+        overlays = self.manager.active_overlay_ids() if self.manager else set()
         for basemap_id, action in self.basemap_actions.items():
-            action.setChecked(basemap_id == current)
+            action.setChecked(basemap_id == current or basemap_id in overlays)
+        if self.fav_menu is not None:
+            self.fav_menu.clear()
+            fav_ids = self.favorites.all()
+            added = 0
+            for fid in fav_ids:
+                bm = self.catalog.get(fid)
+                if bm is None:
+                    continue
+                act = QAction(bm.name.replace("&", "&&"), self.fav_menu)
+                act.setCheckable(True)
+                act.setChecked(fid == current or fid in overlays)
+                act.triggered.connect(lambda _c=False, b=fid: self._on_basemap_clicked(b))
+                self.fav_menu.addAction(act)
+                added += 1
+            if added == 0:
+                empty = self.fav_menu.addAction("No favorites yet (click ★ in gallery)")
+                empty.setEnabled(False)
+
+    def _on_favorite_toggled(self, basemap_id):
+        self.favorites.toggle(basemap_id)
+        if self.gallery is not None:
+            self.gallery.refresh_favorites()
+
+    def _pause_thumbnails(self):
+        if self.renderer is not None:
+            self.renderer.stop()
 
     def _on_basemap_clicked(self, basemap_id):
         if self.menu is not None:
             self.menu.hide()
+        self._pause_thumbnails()
         basemap = self.catalog.get(basemap_id)
         if basemap is None:
             return
         self.lookup.cancel()
+
+        if basemap.is_overlay:
+            self.lookup.prepare(
+                basemap,
+                lambda: self._toggle_overlay(basemap),
+                lambda msg: self._message(msg, "Warning", 7),
+            )
+            return
+
         if self.manager.current_id() == basemap_id and not basemap.key:
             project = QgsProject.instance()
             live = [project.mapLayer(i) for i in self.manager._plugin_layer_ids()]
@@ -310,8 +365,35 @@ class BasemapPlugin:
                     if node and layer.customProperty(PROP_ROLE) == "base":
                         node.setItemVisibilityCheckedParentRecursive(True)
                 return
-        self.lookup.prepare(basemap, lambda: self._apply(basemap),
-                            lambda msg: self._message(msg, "Warning", 7))
+
+        self.lookup.prepare(
+            basemap,
+            lambda: self._apply(basemap),
+            lambda msg: self._message(msg, "Warning", 7),
+        )
+
+    def _toggle_overlay(self, overlay, asked_for_key=False):
+        QApplication.setOverrideCursor(enum_value(Qt, "CursorShape", "WaitCursor"))
+        try:
+            try:
+                added, layers = self.manager.toggle_overlay(overlay)
+            finally:
+                QApplication.restoreOverrideCursor()
+        except MissingKeyError as exc:
+            if asked_for_key:
+                return
+            provider = self.catalog.providers.get(exc.provider_id, {})
+            if ask_for_key(exc.provider_id, provider, self.key_store, self.iface.mainWindow()):
+                self._toggle_overlay(overlay, asked_for_key=True)
+            return
+        except BasemapError as exc:
+            self._message("Could not load overlay '{}': {}".format(overlay.name, exc), "Warning", 8)
+            return
+
+        if added:
+            self._message("Overlay added: {} - {}".format(overlay.name, overlay.attribution), "Info", 4)
+        else:
+            self._message("Overlay removed: {}".format(overlay.name), "Info", 3)
 
     def _apply(self, basemap, asked_for_key=False):
         QApplication.setOverrideCursor(enum_value(Qt, "CursorShape", "WaitCursor"))
@@ -336,8 +418,15 @@ class BasemapPlugin:
             for layer in layers
             if layer.customProperty("basemap/style_warning")
         ]
+        notices = [
+            layer.customProperty("basemap/notice")
+            for layer in layers
+            if layer.customProperty("basemap/notice")
+        ]
         if warnings:
             self._message("Style loaded with warnings: " + warnings[0], "Warning", 6)
+        elif notices:
+            self._message("{} - {}".format(basemap.name, notices[0]), "Info", 6)
         else:
             self._message("{} - {}".format(basemap.name, basemap.attribution), "Info", 4)
 
@@ -357,5 +446,9 @@ class BasemapPlugin:
             if not ok:
                 return
             provider_id = providers[names.index(choice)]
-        ask_for_key(provider_id, self.catalog.providers.get(provider_id, {}),
-                    self.key_store, self.iface.mainWindow())
+        ask_for_key(
+            provider_id,
+            self.catalog.providers.get(provider_id, {}),
+            self.key_store,
+            self.iface.mainWindow(),
+        )

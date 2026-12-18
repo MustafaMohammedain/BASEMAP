@@ -1,23 +1,13 @@
 {
-  "catalog_version": 3,
-  "updated": "2026-12-12",
+  "catalog_version": 4,
+  "updated": "2026-12-18",
   "categories": [
-    {
-      "id": "imagery",
-      "name": "Imagery"
-    },
-    {
-      "id": "streets",
-      "name": "Streets"
-    },
-    {
-      "id": "topographic",
-      "name": "Terrain & Relief"
-    },
-    {
-      "id": "canvas",
-      "name": "Canvas"
-    }
+    { "id": "imagery", "name": "Imagery" },
+    { "id": "streets", "name": "Streets" },
+    { "id": "canvas", "name": "Canvas" },
+    { "id": "topographic", "name": "Terrain & Relief" },
+    { "id": "thematic", "name": "Land Cover & Ocean" },
+    { "id": "overlays", "name": "Overlays" }
   ],
   "providers": {
     "esri": {
@@ -40,6 +30,18 @@
       "terms_url": "https://openfreemap.org/",
       "note": "No API key, no request limits, commercial use allowed. Attribution required."
     },
+    "versatiles": {
+      "name": "VersaTiles",
+      "terms_url": "https://versatiles.org/",
+      "note": "Free open-source OpenStreetMap vector tiles, no API key, commercial use allowed. Attribution required."
+    },
+    "protomaps": {
+      "name": "Protomaps",
+      "key_url": "https://protomaps.com/api",
+      "terms_url": "https://protomaps.com/api",
+      "key_hint": "In your Protomaps dashboard, include <b>*</b> in Allowed CORS Origins so desktop QGIS can connect.",
+      "note": "Official Protomaps v5 vector tiles (free personal API key for non-commercial use; GitHub Sponsor for commercial use). Include * in Allowed CORS Origins for desktop QGIS."
+    },
     "carto": {
       "name": "CARTO",
       "terms_url": "https://carto.com/legal/basemap-terms/",
@@ -49,7 +51,7 @@
     "eox": {
       "name": "EOX",
       "terms_url": "https://s2maps.eu/",
-      "note": "Sentinel-2 cloudless 2018 and later: CC BY-NC-SA 4.0 (non-commercial use only). Attribution required."
+      "note": "Sentinel-2 cloudless 2018+ is CC BY-NC-SA 4.0 (non-commercial only). EOX Overlay is CC BY 4.0. Attribution required."
     },
     "nasa": {
       "name": "NASA GIBS",
@@ -61,6 +63,31 @@
       "key_url": "https://cloud.maptiler.com/account/keys/",
       "terms_url": "https://www.maptiler.com/terms/",
       "note": "Use your own MapTiler key. Plan limits and attribution rules apply."
+    },
+    "mapterhorn": {
+      "name": "Mapterhorn",
+      "terms_url": "https://mapterhorn.com/attribution",
+      "note": "Open global Terrarium elevation tiles (30 m Copernicus globally + 0.5–10 m national open LiDAR where available). Fair use; credit Mapterhorn."
+    },
+    "gebco": {
+      "name": "GEBCO",
+      "terms_url": "https://www.gebco.net/data_and_products/gebco_web_services/web_map_service/",
+      "note": "GEBCO global gridded bathymetry WMS. Public domain / credit GEBCO."
+    },
+    "openseamap": {
+      "name": "OpenSeaMap",
+      "terms_url": "https://www.openseamap.org/",
+      "note": "Transparent nautical seamarks overlay (buoys, lights, harbors). Not for official navigation."
+    },
+    "openrailwaymap": {
+      "name": "OpenRailwayMap",
+      "terms_url": "https://www.openrailwaymap.org/",
+      "note": "Transparent global railway infrastructure overlay from OpenStreetMap."
+    },
+    "waymarked": {
+      "name": "Waymarked Trails",
+      "terms_url": "https://waymarkedtrails.org/",
+      "note": "Transparent hiking trails overlay from OpenStreetMap."
     }
   },
   "basemaps": [
@@ -169,6 +196,7 @@
         }
       ]
     },
+
     {
       "id": "osm_standard",
       "name": "OpenStreetMap",
@@ -219,6 +247,52 @@
       ]
     },
     {
+      "id": "ofm_bright",
+      "name": "Bright",
+      "category": "streets",
+      "provider": "openfreemap",
+      "license": "OpenFreeMap terms; OpenMapTiles; ODbL (data)",
+      "layers": [
+        {
+          "type": "vectortile",
+          "title": "Bright",
+          "style_url": "https://tiles.openfreemap.org/styles/bright",
+          "attribution": "OpenFreeMap (c) OpenMapTiles Data from OpenStreetMap"
+        }
+      ]
+    },
+    {
+      "id": "versatiles_colorful",
+      "name": "VersaTiles Colorful",
+      "category": "streets",
+      "provider": "versatiles",
+      "license": "CC0 / ODbL (OpenStreetMap)",
+      "layers": [
+        {
+          "type": "vectortile",
+          "title": "VersaTiles Colorful",
+          "style_url": "https://tiles.versatiles.org/assets/styles/colorful/style.json",
+          "attribution": "VersaTiles (c) OpenStreetMap contributors"
+        }
+      ]
+    },
+    {
+      "id": "protomaps_light",
+      "name": "Protomaps Light",
+      "category": "streets",
+      "provider": "protomaps",
+      "key": "protomaps",
+      "license": "Protomaps Hosted API (free non-commercial; Sponsor for commercial) / ODbL",
+      "layers": [
+        {
+          "type": "vectortile",
+          "title": "Protomaps Light",
+          "style_url": "https://api.protomaps.com/styles/v5/light/en.json?key={apikey}",
+          "attribution": "Protomaps (c) OpenStreetMap contributors"
+        }
+      ]
+    },
+    {
       "id": "carto_voyager",
       "name": "Voyager",
       "category": "streets",
@@ -236,6 +310,7 @@
         }
       ]
     },
+
     {
       "id": "esri_topo",
       "name": "Topographic",
@@ -270,6 +345,128 @@
         }
       ]
     },
+    {
+      "id": "esri_hillshade",
+      "name": "Hillshade",
+      "category": "topographic",
+      "provider": "esri",
+      "license": "Esri Master License Agreement",
+      "layers": [
+        {
+          "type": "xyz",
+          "title": "World Hillshade",
+          "url": "https://services.arcgisonline.com/arcgis/rest/services/Elevation/World_Hillshade/MapServer/tile/{z}/{y}/{x}",
+          "zmin": 0,
+          "zmax": 16,
+          "attribution": "Powered by Esri | Esri, Airbus, USGS, NGA, NASA, CGIAR and the GIS User Community"
+        }
+      ]
+    },
+    {
+      "id": "esri_hillshade_dark",
+      "name": "Hillshade Dark",
+      "category": "topographic",
+      "provider": "esri",
+      "license": "Esri Master License Agreement",
+      "layers": [
+        {
+          "type": "xyz",
+          "title": "World Hillshade Dark",
+          "url": "https://services.arcgisonline.com/arcgis/rest/services/Elevation/World_Hillshade_Dark/MapServer/tile/{z}/{y}/{x}",
+          "zmin": 0,
+          "zmax": 16,
+          "attribution": "Powered by Esri | Esri, Airbus, USGS, NGA, NASA, CGIAR and the GIS User Community"
+        }
+      ]
+    },
+    {
+      "id": "mapterhorn_hillshade",
+      "name": "Live Hillshade (DEM)",
+      "category": "topographic",
+      "provider": "mapterhorn",
+      "badge": "dem",
+      "license": "Open Data (Copernicus + National LiDAR)",
+      "layers": [
+        {
+          "type": "xyz",
+          "title": "Mapterhorn Live Hillshade",
+          "url": "https://tiles.mapterhorn.com/{z}/{x}/{y}.webp",
+          "zmin": 0,
+          "zmax": 12,
+          "interpretation": "terrariumterrain",
+          "tile_pixel_ratio": 2,
+          "renderer": "hillshade",
+          "z_factor": 1.5,
+          "attribution": "(c) Mapterhorn contributors"
+        }
+      ]
+    },
+    {
+      "id": "mapterhorn_contours",
+      "name": "Live Contours (DEM)",
+      "category": "topographic",
+      "provider": "mapterhorn",
+      "badge": "dem",
+      "license": "Open Data (Copernicus + National LiDAR)",
+      "layers": [
+        {
+          "type": "xyz",
+          "title": "Mapterhorn Live Contours",
+          "url": "https://tiles.mapterhorn.com/{z}/{x}/{y}.webp",
+          "zmin": 0,
+          "zmax": 12,
+          "interpretation": "terrariumterrain",
+          "tile_pixel_ratio": 2,
+          "renderer": "contours",
+          "attribution": "(c) Mapterhorn contributors"
+        }
+      ]
+    },
+    {
+      "id": "esri_ocean",
+      "name": "Ocean",
+      "category": "topographic",
+      "provider": "esri",
+      "license": "Esri Master License Agreement",
+      "layers": [
+        {
+          "type": "xyz",
+          "title": "Ocean Reference",
+          "role": "reference",
+          "url": "https://services.arcgisonline.com/arcgis/rest/services/Ocean/World_Ocean_Reference/MapServer/tile/{z}/{y}/{x}",
+          "zmin": 0,
+          "zmax": 13,
+          "attribution": "Powered by Esri | Esri, GEBCO, NOAA, National Geographic and contributors"
+        },
+        {
+          "type": "xyz",
+          "title": "Ocean Base",
+          "url": "https://services.arcgisonline.com/arcgis/rest/services/Ocean/World_Ocean_Base/MapServer/tile/{z}/{y}/{x}",
+          "zmin": 0,
+          "zmax": 13,
+          "attribution": "Powered by Esri | Esri, GEBCO, NOAA, National Geographic and contributors"
+        }
+      ]
+    },
+    {
+      "id": "maptiler_outdoor",
+      "name": "Outdoor",
+      "category": "topographic",
+      "provider": "maptiler",
+      "key": "maptiler",
+      "license": "MapTiler terms and data attribution",
+      "layers": [
+        {
+          "type": "xyz",
+          "title": "MapTiler Outdoor",
+          "url": "https://api.maptiler.com/maps/outdoor-v4/256/{z}/{x}/{y}.png?key={apikey}",
+          "zmin": 0,
+          "zmax": 20,
+          "attribution": "(c) MapTiler (c) OpenStreetMap contributors"
+        }
+      ]
+    },
+
     {
       "id": "esri_light_gray",
       "name": "Light Gray Canvas",
@@ -353,6 +550,68 @@
       ]
     },
     {
+      "id": "ofm_fiord",
+      "name": "Fiord",
+      "category": "canvas",
+      "provider": "openfreemap",
+      "license": "OpenFreeMap terms; OpenMapTiles; ODbL (data)",
+      "layers": [
+        {
+          "type": "vectortile",
+          "title": "Fiord",
+          "style_url": "https://tiles.openfreemap.org/styles/fiord",
+          "attribution": "OpenFreeMap (c) OpenMapTiles Data from OpenStreetMap"
+        }
+      ]
+    },
+    {
+      "id": "versatiles_gray",
+      "name": "VersaTiles Gray",
+      "category": "canvas",
+      "provider": "versatiles",
+      "license": "CC0 / ODbL (OpenStreetMap)",
+      "layers": [
+        {
+          "type": "vectortile",
+          "title": "VersaTiles Gray",
+          "style_url": "https://tiles.versatiles.org/assets/styles/gray/style.json",
+          "attribution": "VersaTiles (c) OpenStreetMap contributors"
+        }
+      ]
+    },
+    {
+      "id": "protomaps_dark",
+      "name": "Protomaps Dark",
+      "category": "canvas",
+      "provider": "protomaps",
+      "key": "protomaps",
+      "license": "Protomaps Hosted API (free non-commercial; Sponsor for commercial) / ODbL",
+      "layers": [
+        {
+          "type": "vectortile",
+          "title": "Protomaps Dark",
+          "style_url": "https://api.protomaps.com/styles/v5/dark/en.json?key={apikey}",
+          "attribution": "Protomaps (c) OpenStreetMap contributors"
+        }
+      ]
+    },
+    {
+      "id": "protomaps_grayscale",
+      "name": "Protomaps Grayscale",
+      "category": "canvas",
+      "provider": "protomaps",
+      "key": "protomaps",
+      "license": "Protomaps Hosted API (free non-commercial; Sponsor for commercial) / ODbL",
+      "layers": [
+        {
+          "type": "vectortile",
+          "title": "Protomaps Grayscale",
+          "style_url": "https://api.protomaps.com/styles/v5/grayscale/en.json?key={apikey}",
+          "attribution": "Protomaps (c) OpenStreetMap contributors"
+        }
+      ]
+    },
+    {
       "id": "carto_positron",
       "name": "Positron",
       "category": "canvas",
@@ -388,52 +647,155 @@
         }
       ]
     },
+
     {
-      "id": "esri_hillshade",
-      "name": "Hillshade",
-      "category": "topographic",
+      "id": "esri_landcover_10m",
+      "name": "Land Cover (10m)",
+      "category": "thematic",
       "provider": "esri",
-      "license": "Esri terms of use",
+      "license": "CC BY 4.0 (Impact Observatory / Esri / Microsoft)",
       "layers": [
         {
-          "type": "xyz",
-          "url": "https://services.arcgisonline.com/arcgis/rest/services/Elevation/World_Hillshade/MapServer/tile/{z}/{y}/{x}",
-          "zmin": 0,
-          "zmax": 16,
-          "attribution": "Powered by Esri | Esri, Airbus, USGS, NGA, NASA, CGIAR and the GIS User Community"
+          "type": "arcgis_image",
+          "title": "Sentinel-2 10m Land Cover",
+          "url": "https://ic.imagery1.arcgis.com/arcgis/rest/services/Sentinel2_10m_LandCover/ImageServer",
+          "attribution": "Powered by Esri. Impact Observatory, Microsoft, and Esri (Sentinel-2 10m Land Cover)"
         }
       ]
     },
     {
-      "id": "maptiler_outdoor",
-      "name": "Outdoor",
-      "category": "topographic",
-      "provider": "maptiler",
-      "license": "MapTiler terms and data attribution",
+      "id": "gebco_bathymetry",
+      "name": "GEBCO Bathymetry",
+      "category": "thematic",
+      "provider": "gebco",
+      "license": "Public Domain (credit GEBCO)",
       "layers": [
         {
-          "type": "xyz",
-          "url": "https://api.maptiler.com/maps/outdoor-v4/256/{z}/{x}/{y}.png?key={apikey}",
-          "zmin": 0,
-          "zmax": 20,
-          "attribution": "© MapTiler © OpenStreetMap contributors"
+          "type": "wms",
+          "title": "GEBCO Latest Grid",
+          "url": "https://wms.gebco.net/mapserv",
+          "layers": "GEBCO_LATEST",
+          "format": "image/png",
+          "crs": "EPSG:4326",
+          "attribution": "GEBCO Compilation Group — GEBCO Gridded Bathymetry"
         }
-      ],
-      "key": "maptiler"
+      ]
     },
     {
-      "id": "esri_ocean",
-      "name": "Ocean",
-      "category": "topographic",
-      "provider": "esri",
-      "license": "Esri terms of use",
+      "id": "nasa_black_marble",
+      "name": "Black Marble (Night)",
+      "category": "thematic",
+      "provider": "nasa",
+      "license": "NASA open data",
       "layers": [
         {
           "type": "xyz",
-          "url": "https://services.arcgisonline.com/arcgis/rest/services/Ocean/World_Ocean_Base/MapServer/tile/{z}/{y}/{x}",
+          "title": "NASA VIIRS Black Marble",
+          "url": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_Black_Marble/default/2016-01-01/GoogleMapsCompatible_Level8/{z}/{y}/{x}.png",
           "zmin": 0,
-          "zmax": 13,
-          "attribution": "Powered by Esri | Esri, GEBCO, NOAA, National Geographic and contributors"
+          "zmax": 8,
+          "attribution": "Imagery: NASA Earth Observatory / VIIRS Black Marble, served by NASA GIBS"
+        }
+      ]
+    },
+
+    {
+      "id": "ov_openseamap",
+      "name": "OpenSeaMap",
+      "category": "overlays",
+      "kind": "overlay",
+      "badge": "overlay",
+      "provider": "openseamap",
+      "license": "ODbL / CC BY-SA 2.0",
+      "layers": [
+        {
+          "type": "xyz",
+          "title": "OpenSeaMap Seamarks",
+          "role": "reference",
+          "url": "https://tiles.openseamap.org/seamark/{z}/{x}/{y}.png",
+          "zmin": 0,
+          "zmax": 18,
+          "attribution": "Map data (c) OpenSeaMap contributors, (c) OpenStreetMap contributors"
+        }
+      ]
+    },
+    {
+      "id": "ov_openrailwaymap",
+      "name": "OpenRailwayMap",
+      "category": "overlays",
+      "kind": "overlay",
+      "badge": "overlay",
+      "provider": "openrailwaymap",
+      "license": "ODbL / CC BY-SA 2.0",
+      "layers": [
+        {
+          "type": "xyz",
+          "title": "OpenRailwayMap Infrastructure",
+          "role": "reference",
+          "url": "https://tiles.openrailwaymap.org/standard/{z}/{x}/{y}.png",
+          "zmin": 0,
+          "zmax": 19,
+          "attribution": "Map data (c) OpenStreetMap contributors, Style: OpenRailwayMap (CC BY-SA 2.0)"
+        }
+      ]
+    },
+    {
+      "id": "ov_waymarked_hiking",
+      "name": "Hiking Trails",
+      "category": "overlays",
+      "kind": "overlay",
+      "badge": "overlay",
+      "provider": "waymarked",
+      "license": "CC BY-SA 3.0 / ODbL",
+      "layers": [
+        {
+          "type": "xyz",
+          "title": "Waymarked Hiking Trails",
+          "role": "reference",
+          "url": "https://tile.waymarkedtrails.org/hiking/{z}/{x}/{y}.png",
+          "zmin": 0,
+          "zmax": 18,
+          "attribution": "Map data (c) OpenStreetMap contributors, Waymarked Trails"
+        }
+      ]
+    },
+    {
+      "id": "ov_eox_labels",
+      "name": "EOX Labels",
+      "category": "overlays",
+      "kind": "overlay",
+      "badge": "overlay",
+      "provider": "eox",
+      "license": "CC BY 4.0",
+      "layers": [
+        {
+          "type": "xyz",
+          "title": "EOX Overlay",
+          "role": "reference",
+          "url": "https://tiles.maps.eox.at/wmts/1.0.0/overlay_3857/default/g/{z}/{y}/{x}.png",
+          "zmin": 0,
+          "zmax": 14,
+          "attribution": "Overlay (c) EOX IT Services GmbH, Data (c) OpenStreetMap contributors"
+        }
+      ]
+    },
+    {
+      "id": "ov_esri_transportation",
+      "name": "Esri Roads",
+      "category": "overlays",
+      "kind": "overlay",
+      "badge": "overlay",
+      "provider": "esri",
+      "license": "Esri Master License Agreement",
+      "layers": [
+        {
+          "type": "xyz",
+          "title": "Esri World Transportation",
+          "role": "reference",
+          "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}",
+          "zmin": 0,
+          "zmax": 19,
+          "attribution": "Powered by Esri. Esri, HERE, Garmin, (c) OpenStreetMap contributors"
         }
       ]
     }

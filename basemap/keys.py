@@ -1,4 +1,4 @@
-"""API keys for providers that need one (CARTO for now).
+"""API keys for providers that need one (CARTO, MapTiler, Protomaps).
 
 Keys are kept in the QGIS user settings. They are not put in the QGIS
 authentication database on purpose: that would force a master-password
@@ -58,6 +58,12 @@ class KeyDialog(QDialog):
         intro.setTextFormat(enum_value(Qt, "TextFormat", "RichText"))
         intro.setOpenExternalLinks(True)
         layout.addWidget(intro)
+
+        if provider.get("key_hint"):
+            hint = QLabel("<small>{}</small>".format(provider["key_hint"]))
+            hint.setWordWrap(True)
+            hint.setTextFormat(enum_value(Qt, "TextFormat", "RichText"))
+            layout.addWidget(hint)
 
         self.edit = QLineEdit(current_key)
         self.edit.setPlaceholderText("Paste your {} API key".format(name))

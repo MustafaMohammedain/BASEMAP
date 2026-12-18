@@ -37,7 +37,7 @@ obj._message = lambda *args: None
 obj.initGui()
 obj.renderer.start = lambda: None
 g = obj.gallery
-assert len(g.tiles)==19
+assert len(g.tiles)==37
 for name in ("esri_ocean","esri_hillshade","maptiler_outdoor"):
     bm = obj.catalog.get(name)
     assert build_layers(bm,key="example")[0].isValid()
@@ -108,9 +108,10 @@ g.scroll.verticalScrollBar().setValue(0)
 app.processEvents()
 if os.environ.get("PREVIEW"):
     from basemap import thumbnails
-    thumbnails.cache_dir = lambda: str(Path(os.environ["APPDATA"])/"QGIS/QGIS4/profiles/default/basemap/thumbnails_world")
-    for item in g.tiles.values():
-        item.refresh_icon()
+    thumbnails.cache_dir = lambda: str(Path(os.environ["APPDATA"])/"QGIS/QGIS4/profiles/default/basemap/thumbnails_blend_hd")
+    for tlist in g.tiles.values():
+        for item in tlist:
+            item.refresh_icon()
     g.grab().save(os.environ["PREVIEW"])
 canvas.setLayers([])
 obj.unload()

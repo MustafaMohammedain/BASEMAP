@@ -1,5 +1,6 @@
 """Resolve public vector styles without blocking the event loop."""
 import json
+from urllib.parse import urljoin
 
 from qgis.core import QgsNetworkAccessManager
 from qgis.PyQt.QtCore import QTimer, QUrl
@@ -23,8 +24,13 @@ class Lookup:
     def prepare(self, basemap, ready, failed):
         self.cancel()
         token = self.generation
-        urls = [d.style_url for d in basemap.layers if d.type == "vectortile"
-                and not d.needs_key() and not cached_vector_source(d.style_url, self.cache)]
+        urls = [
+            d.style_url
+            for d in basemap.layers
+            if d.type == "vectortile"
+            and not d.needs_key()
+            and not cached_vector_source(d.style_url, self.cache)
+        ]
 
         def get(url, callback):
             reply = QgsNetworkAccessManager.instance().get(QNetworkRequest(QUrl(url)))
@@ -58,7 +64,7 @@ class Lookup:
 
             def style_loaded(style):
                 def resolve(tilejson):
-                    source = parse_vector_source(style, lambda _: tilejson)
+                    source = parse_vector_source(style, lambda _: tilejson, base_url=url)
                     if not source:
                         raise ValueError()
                     store_vector_source(url, source, self.cache)
@@ -67,10 +73,11 @@ class Lookup:
                 for source in style.get("sources", {}).values():
                     if source.get("type") == "vector":
                         if "url" in source and "tiles" not in source:
-                            get(source["url"], resolve)
+                            get(urljoin(url, source["url"]), resolve)
                             return
                         break
                 resolve({})
 
             get(url, style_loaded)
+
         advance()

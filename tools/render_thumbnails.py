@@ -26,7 +26,8 @@ from qgis.PyQt.QtGui import QColor
 REPO_DIR = r"D:\PROJECTS & APPS\03 GeoTools\BASEMAP"
 OUT_DIR = os.path.join(REPO_DIR, "basemap", "data", "thumbnails")
 
-SIZE = (236, 148)  # 2x the gallery thumbnail (118 x 74) for sharp HiDPI icons
+SIZE = (354, 222)  # 3x the gallery thumbnail (118 x 74) for sharp HiDPI icons
+OUTPUT_DPI = 192
 ONLY = []  # e.g. ["esri_imagery"] to render a subset
 
 
@@ -41,23 +42,18 @@ def load_plugin_modules():
         importlib.import_module("basemap.catalog"),
         importlib.import_module("basemap.layer_factory"),
         importlib.import_module("basemap.keys"),
+        importlib.import_module("basemap.thumbnails"),
     )
 
 
-def extent_3857():
-    """World view for optional locally generated previews."""
-    half_w = 20037508.342789244
-    half_h = half_w * SIZE[1] / SIZE[0]
-    return QgsRectangle(-half_w, 1500000.0 - half_h, half_w, 1500000.0 + half_h)
-
-
-def render(layers, path):
+def render(basemap, layers, path, thumbs_mod):
     settings = QgsMapSettings()
     settings.setLayers(layers)  # topmost first, same as the catalog
     settings.setDestinationCrs(QgsCoordinateReferenceSystem("EPSG:3857"))
-    settings.setExtent(extent_3857())
+    settings.setExtent(thumbs_mod.extent_for(basemap))
     settings.setOutputSize(QSize(*SIZE))
-    settings.setBackgroundColor(QColor("white"))
+    settings.setOutputDpi(OUTPUT_DPI)
+    settings.setBackgroundColor(thumbs_mod._bg_color_for(basemap))
     job = QgsMapRendererSequentialJob(settings)
     loop = QEventLoop()
     job.finished.connect(loop.quit)
@@ -67,7 +63,7 @@ def render(layers, path):
 
 
 def main():
-    catalog_mod, factory, keys_mod = load_plugin_modules()
+    catalog_mod, factory, keys_mod, thumbs_mod = load_plugin_modules()
     catalog = catalog_mod.Catalog()
     store = keys_mod.KeyStore()
     os.makedirs(OUT_DIR, exist_ok=True)
@@ -83,8 +79,11 @@ def main():
         except factory.BasemapError as exc:
             print("FAILED {}: {}".format(basemap.id, exc))
             continue
+        backdrop = thumbs_mod._backdrop_for(basemap)
+        if backdrop is not None:
+            layers.append(backdrop)
         path = os.path.join(OUT_DIR, basemap.id + ".png")
-        ok = render(layers, path)
+        ok = render(basemap, layers, path, thumbs_mod)
         print("{} {}".format("saved" if ok else "FAILED", path))
     print("Done. Reload the plugin to see the new thumbnails.")
 

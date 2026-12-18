@@ -1,22 +1,29 @@
-"""Turns catalog entries into QGIS map layers."""
+"""Turns catalog entries into QGIS map layers (XYZ, Terrarium DEM, Vector, WMS/WMTS, ArcGIS Image)."""
 
 import json
 import time
+from urllib.parse import urljoin
 
 from qgis.core import (
     QgsBlockingNetworkRequest,
-    QgsSettings,
+    QgsColorRampShader,
     QgsDataSourceUri,
+    QgsHillshadeRenderer,
     QgsRasterLayer,
+    QgsRasterShader,
+    QgsSettings,
+    QgsSingleBandPseudoColorRenderer,
     QgsVectorTileLayer,
 )
 from qgis.PyQt.QtCore import QUrl
+from qgis.PyQt.QtGui import QColor
 from qgis.PyQt.QtNetwork import QNetworkRequest
 
 from .compat import enum_value, qbytes_to_str
 
 PROP_ID = "basemap/id"
 PROP_ROLE = "basemap/role"
+PROP_KIND = "basemap/kind"
 
 
 class BasemapError(Exception):
@@ -59,7 +66,7 @@ def fetch_json(url):
 
 
 VECTOR_CACHE_KEY = "basemap/vector_sources"
-VECTOR_CACHE_TTL = 24 * 3600  # OpenFreeMap rolls its tile URLs roughly weekly
+VECTOR_CACHE_TTL = 24 * 3600
 
 
 def _load_disk_cache():
@@ -70,7 +77,6 @@ def _load_disk_cache():
 
 
 def store_vector_source(style_url, resolved, cache=None):
-    """Remember a resolved source in memory and in the QGIS settings."""
     if cache is not None:
         cache[style_url] = (time.time(), resolved)
     disk = _load_disk_cache()
@@ -79,7 +85,6 @@ def store_vector_source(style_url, resolved, cache=None):
 
 
 def cached_vector_source(style_url, cache=None):
-    """Return a resolved source without any network call, or None."""
     if cache is not None and style_url in cache:
         stamp, value = cache[style_url]
         if time.time() - stamp < VECTOR_CACHE_TTL:
@@ -94,18 +99,20 @@ def cached_vector_source(style_url, cache=None):
     return None
 
 
-def parse_vector_source(style, fetch):
-    """Pick the vector source of a MapLibre style; ``fetch`` loads TileJSON."""
+def parse_vector_source(style, fetch, base_url=""):
+    """Pick the primary vector source of a MapLibre style; ``fetch`` loads TileJSON."""
     for source in style.get("sources", {}).values():
         if source.get("type") != "vector":
             continue
         tilejson = source
         if "url" in source and "tiles" not in source:
-            tilejson = fetch(source["url"])
+            tj_url = urljoin(base_url, source["url"]) if base_url else source["url"]
+            tilejson = fetch(tj_url)
         tiles = tilejson.get("tiles") or []
         if tiles:
+            tile_url = urljoin(base_url, tiles[0]) if base_url else tiles[0]
             return (
-                tiles[0],
+                tile_url,
                 int(tilejson.get("minzoom", 0)),
                 int(tilejson.get("maxzoom", 14)),
             )
@@ -113,16 +120,10 @@ def parse_vector_source(style, fetch):
 
 
 def resolve_vector_source(style_url, cache):
-    """Find the tile template and zoom range behind a MapLibre style URL.
-
-    OpenFreeMap (and others) version their tile URLs, so the template is read
-    from the style's TileJSON instead of being hard-coded. The answer is kept
-    for a day, so only the first load of the day waits for it.
-    """
     resolved = cached_vector_source(style_url, cache)
     if resolved:
         return resolved
-    resolved = parse_vector_source(fetch_json(style_url), fetch_json)
+    resolved = parse_vector_source(fetch_json(style_url), fetch_json, base_url=style_url)
     if not resolved:
         raise BasemapError("{}: no vector tile source in style".format(style_url))
     store_vector_source(style_url, resolved, cache)
@@ -130,7 +131,6 @@ def resolve_vector_source(style_url, cache):
 
 
 def _apply_default_style(layer):
-    """Load the style named by ``styleUrl``; tolerant of API differences."""
     try:
         result = layer.loadDefaultStyle()
     except TypeError:
@@ -145,6 +145,70 @@ def _apply_default_style(layer):
     return ok, message
 
 
+def _apply_elevation_renderer(layer, renderer_name, z_factor=1.5):
+    """Apply live QGIS DEM styling (hillshade, contours, relief) to decoded Terrarium tiles."""
+    provider = layer.dataProvider()
+    if renderer_name in ("hillshade", "hillshade_dark"):
+        renderer = QgsHillshadeRenderer(provider, 1, 315.0, 45.0)
+        renderer.setMultiDirectional(True)
+        renderer.setZFactor(z_factor)
+        layer.setRenderer(renderer)
+    elif renderer_name == "contours":
+        try:
+            from qgis.core import QgsLineSymbol, QgsRasterContourRenderer
+            renderer = QgsRasterContourRenderer(provider)
+            renderer.setInputBand(1)
+            renderer.setContourInterval(50.0)
+            renderer.setContourIndexInterval(250.0)
+            renderer.setDownscale(4.0)
+            sym = QgsLineSymbol.createSimple({"color": "#8b6f4e", "width": "0.22"})
+            idx_sym = QgsLineSymbol.createSimple({"color": "#5c4328", "width": "0.45"})
+            renderer.setContourSymbol(sym)
+            renderer.setContourIndexSymbol(idx_sym)
+            layer.setRenderer(renderer)
+        except Exception:
+            renderer = QgsHillshadeRenderer(provider, 1, 315.0, 45.0)
+            renderer.setMultiDirectional(True)
+            layer.setRenderer(renderer)
+    elif renderer_name == "relief":
+        shader = QgsRasterShader()
+        ramp = QgsColorRampShader()
+        ramp.setColorRampType(enum_value(QgsColorRampShader, "Type", "Interpolated"))
+        stops = [
+            (-500.0, "#1c4b73", "-500 m"),
+            (-1.0, "#4b8ab8", "Sea"),
+            (0.0, "#5c9456", "0 m"),
+            (300.0, "#a8c67e", "300 m"),
+            (900.0, "#dfd098", "900 m"),
+            (1800.0, "#b88a5e", "1800 m"),
+            (3000.0, "#a69c99", "3000 m"),
+            (4500.0, "#f5f7fa", "4500 m+"),
+        ]
+        ramp.setColorRampItemList(
+            [QgsColorRampShader.ColorRampItem(val, QColor(col), lbl) for val, col, lbl in stops]
+        )
+        shader.setRasterShaderFunction(ramp)
+        renderer = QgsSingleBandPseudoColorRenderer(provider, 1, shader)
+        renderer.setClassificationMin(-500.0)
+        renderer.setClassificationMax(4500.0)
+        layer.setRenderer(renderer)
+
+    try:
+        from qgis.core import QgsBilinearRasterResampler
+        rf = layer.resampleFilter()
+        if rf is not None:
+            rf.setZoomedInResampler(QgsBilinearRasterResampler())
+            rf.setMaxOversampling(1.0)
+    except Exception:
+        pass
+    try:
+        props = layer.elevationProperties()
+        if props is not None:
+            props.setEnabled(True)
+    except Exception:
+        pass
+
+
 def _set_metadata(layer, basemap, layer_def):
     metadata = layer.metadata()
     metadata.setTitle("{} ({})".format(basemap.name, basemap.provider_name))
@@ -155,13 +219,11 @@ def _set_metadata(layer, basemap, layer_def):
     layer.setMetadata(metadata)
     layer.setCustomProperty(PROP_ID, basemap.id)
     layer.setCustomProperty(PROP_ROLE, layer_def.role)
+    layer.setCustomProperty(PROP_KIND, basemap.kind)
 
 
 def build_layers(basemap, key="", vector_cache=None):
-    """Return the QGIS layers for a basemap, topmost first.
-
-    Raises MissingKeyError or BasemapError; nothing is added to the project here.
-    """
+    """Return the QGIS layers for a basemap or overlay, topmost first."""
     if vector_cache is None:
         vector_cache = {}
     if basemap.key and not key:
@@ -169,21 +231,27 @@ def build_layers(basemap, key="", vector_cache=None):
 
     layers = []
     for layer_def in basemap.layers:
-        if len(basemap.layers) > 1:
+        if len(basemap.layers) > 1 and layer_def.title:
             name = layer_def.title
         else:
             name = "{} ({})".format(basemap.name, basemap.provider_name)
 
         if layer_def.type == "xyz":
-            uri = encode_uri(
-                [
-                    ("type", "xyz"),
-                    ("url", fill_key(layer_def.url, key)),
-                    ("zmin", layer_def.zmin),
-                    ("zmax", layer_def.zmax),
-                ]
-            )
+            params = [
+                ("type", "xyz"),
+                ("url", fill_key(layer_def.url, key)),
+                ("zmin", layer_def.zmin),
+                ("zmax", layer_def.zmax),
+            ]
+            if layer_def.interpretation:
+                params.append(("interpretation", layer_def.interpretation))
+            if layer_def.tile_pixel_ratio:
+                params.append(("tilePixelRatio", layer_def.tile_pixel_ratio))
+            uri = encode_uri(params)
             layer = QgsRasterLayer(uri, name, "wms")
+            if layer.isValid() and layer_def.renderer:
+                _apply_elevation_renderer(layer, layer_def.renderer, z_factor=layer_def.z_factor)
+
         elif layer_def.type == "vectortile":
             style_url = fill_key(layer_def.style_url, key)
             tiles, zmin, zmax = resolve_vector_source(style_url, vector_cache)
@@ -200,8 +268,40 @@ def build_layers(basemap, key="", vector_cache=None):
             if layer.isValid():
                 ok, message = _apply_default_style(layer)
                 if not ok and message:
-                    # Keep the layer (QGIS draws a default style) but say so.
                     layer.setCustomProperty("basemap/style_warning", message)
+
+        elif layer_def.type == "wms":
+            params = [
+                ("contextualWMSLegend", "0"),
+                ("crs", layer_def.crs),
+                ("dpiMode", "7"),
+                ("format", layer_def.format),
+                ("layers", layer_def.layers),
+                ("styles", layer_def.styles),
+                ("url", fill_key(layer_def.url, key)),
+            ]
+            uri = encode_uri(params)
+            layer = QgsRasterLayer(uri, name, "wms")
+
+        elif layer_def.type == "wmts":
+            params = [
+                ("contextualWMSLegend", "0"),
+                ("crs", layer_def.crs),
+                ("dpiMode", "7"),
+                ("format", layer_def.format),
+                ("layers", layer_def.layers),
+                ("styles", layer_def.styles),
+                ("tileMatrixSet", layer_def.tile_matrix_set),
+                ("url", fill_key(layer_def.url, key)),
+            ]
+            uri = encode_uri(params)
+            layer = QgsRasterLayer(uri, name, "wms")
+
+        elif layer_def.type == "arcgis_image":
+            url = fill_key(layer_def.url, key).rstrip("/")
+            uri = "crs='EPSG:3857' format='PNG32' url='{}'".format(url)
+            layer = QgsRasterLayer(uri, name, "arcgismapserver")
+
         else:
             raise BasemapError("Unsupported layer type: {}".format(layer_def.type))
 

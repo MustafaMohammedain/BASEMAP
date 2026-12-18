@@ -12,7 +12,7 @@ import os
 PLUGIN_DIR = os.path.dirname(os.path.abspath(__file__))
 BUNDLED_CATALOG = os.path.join(PLUGIN_DIR, "data", "basemaps.json")
 
-LAYER_TYPES = ("xyz", "vectortile")
+LAYER_TYPES = ("xyz", "vectortile", "wms", "wmts", "arcgis_image")
 
 
 class CatalogError(Exception):
@@ -31,13 +31,24 @@ class BasemapLayerDef:
         self.zmin = int(data.get("zmin", 0))
         self.zmax = int(data.get("zmax", 19))
         self.attribution = data.get("attribution", "")
+        # Elevation / Terrarium XYZ options
+        self.interpretation = data.get("interpretation", "")
+        self.renderer = data.get("renderer", "")
+        self.tile_pixel_ratio = int(data.get("tile_pixel_ratio", 0))
+        self.z_factor = float(data.get("z_factor", 1.5))
+        # WMS / WMTS options
+        self.layers = data.get("layers", "")
+        self.styles = data.get("styles", "")
+        self.format = data.get("format", "image/png")
+        self.crs = data.get("crs", "EPSG:3857")
+        self.tile_matrix_set = data.get("tile_matrix_set", "")
 
     def needs_key(self):
         return "{apikey}" in self.url or "{apikey}" in self.style_url
 
 
 class Basemap:
-    """A gallery entry: what the user clicks."""
+    """A gallery entry: either a replaceable basemap or a toggleable overlay."""
 
     def __init__(self, data, provider):
         self.id = data["id"]
@@ -47,8 +58,13 @@ class Basemap:
         self.provider = provider or {}
         self.key = data.get("key")
         self.license = data.get("license", "")
-        self.badge = data.get("badge")  # optional override, e.g. "nc"
+        self.badge = data.get("badge")  # e.g. "nc", "dem", "overlay"
+        self.kind = data.get("kind", "basemap")  # "basemap" or "overlay"
         self.layers = [BasemapLayerDef(layer) for layer in data["layers"]]
+
+    @property
+    def is_overlay(self):
+        return self.kind == "overlay"
 
     @property
     def provider_name(self):
@@ -69,6 +85,7 @@ class Basemap:
     def tooltip(self):
         lines = [
             "<b>{}</b> &mdash; {}".format(_esc(self.name), _esc(self.provider_name)),
+            "Mode: Overlay (stacks above active basemap)" if self.is_overlay else "",
             "License: {}".format(_esc(self.license)) if self.license else "",
             _esc(self.provider.get("note", "")),
             "<i>{}</i>".format(_esc(self.attribution)) if self.attribution else "",
@@ -102,10 +119,14 @@ def _validate_entry(entry, categories, providers):
         layer_type = layer.get("type")
         if layer_type not in LAYER_TYPES:
             return "unsupported layer type '{}'".format(layer_type)
-        if layer_type == "xyz" and not layer.get("url"):
-            return "xyz layer without 'url'"
+        if layer_type in ("xyz", "wms", "wmts", "arcgis_image") and not layer.get("url"):
+            return "{} layer without 'url'".format(layer_type)
         if layer_type == "vectortile" and not layer.get("style_url"):
             return "vectortile layer without 'style_url'"
+        if layer_type == "wms" and not layer.get("layers"):
+            return "wms layer without 'layers'"
+        if layer_type == "wmts" and (not layer.get("layers") or not layer.get("tile_matrix_set")):
+            return "wmts layer without 'layers' or 'tile_matrix_set'"
     return ""
 
 
@@ -177,7 +198,7 @@ class Catalog:
         return None
 
     def in_category(self, category_id):
-        """Basemaps of one category, keyless ones first (keeps the grid clean)."""
+        """Entries of one category, keyless ones first (keeps the grid clean)."""
         items = [b for b in self.basemaps if b.category == category_id]
         return sorted(items, key=lambda b: 1 if b.key else 0)
 
