@@ -1,5 +1,4 @@
 """Bounded raster fallback for missing centre tiles, using the native XYZ provider."""
-import math
 import re
 from time import monotonic
 from urllib.parse import unquote
@@ -15,7 +14,7 @@ from .layer_factory import PROP_ID, PROP_ROLE
 
 def tile(x, y, z):
     half = 20037508.342789244
-    return int((1+x/half)*2**(z-1)), int((1-y/half)*2**(z-1))
+    return int((1 + x / half) * 2 ** (z - 1)), int((1 - y / half) * 2 ** (z - 1))
 
 
 def template(source):
@@ -85,13 +84,16 @@ class ZoomGuard:
             if not bm:
                 continue
             for d in bm.layers:
-                if d.type == "xyz" and d.role == "base" and template(layer.source()) == d.url.split("?")[0]:
+                base_url = d.url.split("?")[0]
+                if d.type == "xyz" and d.role == "base" and template(layer.source()) == base_url:
                     yield layer, d
 
     def finished(self, reply):
         if not self.enabled:
             return
-        status = reply.attribute(enum_value(QNetworkRequest, "Attribute", "HttpStatusCodeAttribute"))
+        status = reply.attribute(
+            enum_value(QNetworkRequest, "Attribute", "HttpStatusCodeAttribute")
+        )
         if status not in (404, 410):
             return
         url = reply.request().url().toString().split("?")[0]
@@ -103,11 +105,11 @@ class ZoomGuard:
             if not hit or not all(k in hit.groupdict() for k in "xyz"):
                 continue
             z, x, y = [int(hit[k]) for k in "zxy"]
-            if not max(d.zmin, d.zmax-6) < z <= d.zmax:
+            if not max(d.zmin, d.zmax - 6) < z <= d.zmax:
                 continue
             if len(self.gaps) >= 512:
                 self.gaps.pop(next(iter(self.gaps)))
-            self.gaps[layer.id(), z, x, y] = monotonic()+300
+            self.gaps[layer.id(), z, x, y] = monotonic() + 300
             self.schedule()
 
     def refresh(self):
@@ -118,9 +120,9 @@ class ZoomGuard:
             manual = int(layer.customProperty("basemap/zoomLimit", 0))
             target = min(d.zmax, manual) if manual else d.zmax
             if not manual and self.enabled:
-                for z in range(max(d.zmin,d.zmax-6)+1, d.zmax+1):
+                for z in range(max(d.zmin, d.zmax - 6) + 1, d.zmax + 1):
                     if self.gaps.get((layer.id(), z, *tile(*pos, z)), 0) > monotonic():
-                        target = z-1
+                        target = z - 1
                         break
             if ceiling(layer) is not None and ceiling(layer) != target:
                 limit(layer, target)

@@ -1,4 +1,4 @@
-"""BASEMAP: a one-click basemap gallery for QGIS (with Favorites, Overlays, and Live Terrarium DEM)."""
+"""BASEMAP: a one-click basemap gallery for QGIS (Favorites, Overlays, Live DEM)."""
 
 import os
 
@@ -133,14 +133,18 @@ class BasemapPlugin:
             items = self.catalog.in_category(cat_id)
             if not items:
                 continue
-            icon_name = cat_id if cat_id in ("imagery", "streets", "topographic", "canvas") else "layers"
+            icon_name = (
+                cat_id if cat_id in ("imagery", "streets", "topographic", "canvas") else "layers"
+            )
             submenu = self.top_menu.addMenu(menu_icon(icon_name), cat_name.replace("&", "&&"))
             submenu.setToolTipsVisible(True)
             for basemap in items:
                 action = QAction(basemap.name.replace("&", "&&"), submenu)
                 action.setCheckable(True)
                 action.setToolTip(basemap.tooltip())
-                action.triggered.connect(lambda _checked=False, b=basemap.id: self._on_basemap_clicked(b))
+                action.triggered.connect(
+                    lambda _checked=False, b=basemap.id: self._on_basemap_clicked(b)
+                )
                 submenu.addAction(action)
                 self.basemap_actions[basemap.id] = action
         self.top_menu.addSeparator()
@@ -253,7 +257,7 @@ class BasemapPlugin:
         )
         g.info.setEnabled(bool(bm))
         parts = list(self._parts())
-        base = next((l for l in parts if l.customProperty(PROP_ROLE) == "base"), None)
+        base = next((lyr for lyr in parts if lyr.customProperty(PROP_ROLE) == "base"), None)
         refs = self._references()
         raster = isinstance(base, QgsRasterLayer) and ceiling(base) is not None
         for w in (g.opacity, g.percent, g.labels, g.zoom):
@@ -265,14 +269,19 @@ class BasemapPlugin:
         g.labels.setEnabled(bool(refs))
         g.labels.setChecked(any(r.itemVisibilityChecked() for r in refs))
         g.zoom.setEnabled(bool(raster and bm))
-        g.zoom.setRange(0, max((l.zmax for l in bm.layers if l.role == "base"), default=0) if bm else 0)
+        max_z = max((lyr.zmax for lyr in bm.layers if lyr.role == "base"), default=0) if bm else 0
+        g.zoom.setRange(0, max_z)
         g.zoom.setValue(int(base.customProperty("basemap/zoomLimit", 0)) if raster else 0)
         for w in (g.opacity, g.percent, g.labels, g.zoom):
             w.blockSignals(False)
 
     def _references(self):
         root = QgsProject.instance().layerTreeRoot()
-        nodes = [root.findLayer(l.id()) for l in self._parts() if l.customProperty(PROP_ROLE) == "reference"]
+        nodes = [
+            root.findLayer(lyr.id())
+            for lyr in self._parts()
+            if lyr.customProperty(PROP_ROLE) == "reference"
+        ]
         return [n for n in nodes if n is not None]
 
     def _labels(self, visible):
@@ -357,8 +366,11 @@ class BasemapPlugin:
             project = QgsProject.instance()
             live = [project.mapLayer(i) for i in self.manager._plugin_layer_ids()]
             if len(live) == len(basemap.layers) and all(
-                l and l.isValid() and l.customProperty(PROP_ID) == basemap_id
-                and not l.customProperty("basemap/style_warning") for l in live
+                lyr
+                and lyr.isValid()
+                and lyr.customProperty(PROP_ID) == basemap_id
+                and not lyr.customProperty("basemap/style_warning")
+                for lyr in live
             ):
                 for layer in live:
                     node = project.layerTreeRoot().findLayer(layer.id())
@@ -376,7 +388,7 @@ class BasemapPlugin:
         QApplication.setOverrideCursor(enum_value(Qt, "CursorShape", "WaitCursor"))
         try:
             try:
-                added, layers = self.manager.toggle_overlay(overlay)
+                added, _layers = self.manager.toggle_overlay(overlay)
             finally:
                 QApplication.restoreOverrideCursor()
         except MissingKeyError as exc:
@@ -391,7 +403,8 @@ class BasemapPlugin:
             return
 
         if added:
-            self._message("Overlay added: {} - {}".format(overlay.name, overlay.attribution), "Info", 4)
+            msg = "Overlay added: {} - {}".format(overlay.name, overlay.attribution)
+            self._message(msg, "Info", 4)
         else:
             self._message("Overlay removed: {}".format(overlay.name), "Info", 3)
 

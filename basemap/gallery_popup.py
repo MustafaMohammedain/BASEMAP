@@ -65,7 +65,9 @@ def _fallback(basemap):
         name = "carto_dark_matter"
     elif any(k in basemap.id for k in ("positron", "light", "white", "muted", "toner", "gray")):
         name = "carto_positron"
-    elif basemap.category == "topographic" or any(k in basemap.id for k in ("outdoor", "topo", "terrain", "hillshade", "mapterhorn")):
+    elif basemap.category == "topographic" or any(
+        k in basemap.id for k in ("outdoor", "topo", "terrain", "hillshade", "mapterhorn")
+    ):
         name = "maptiler_outdoor"
     else:
         name = "world"
@@ -386,7 +388,9 @@ class GalleryWidget(QWidget):
         self.setFixedWidth(width)
         self.setMinimumHeight(320)
         self.setMaximumHeight(590)
-        self.setSizePolicy(_E(QSizePolicy, "Policy", "Fixed"), _E(QSizePolicy, "Policy", "Preferred"))
+        self.setSizePolicy(
+            _E(QSizePolicy, "Policy", "Fixed"), _E(QSizePolicy, "Policy", "Preferred")
+        )
 
     def sizeHint(self):
         return QSize(self.width(), 570)
@@ -434,7 +438,9 @@ class GalleryWidget(QWidget):
         fav_ids = self.favorite_store.all() if self.favorite_store else []
         fav_items = [self.catalog.get(bid) for bid in fav_ids]
         fav_items = [b for b in fav_items if b is not None]
-        self.fav_section, self.fav_grid, self.fav_tiles = self._make_section("★ Favorites", fav_items)
+        self.fav_section, self.fav_grid, self.fav_tiles = self._make_section(
+            "★ Favorites", fav_items
+        )
         self.sections_layout.addWidget(self.fav_section)
 
         for cat_id, cat_name in self.catalog.categories:

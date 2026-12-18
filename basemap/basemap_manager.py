@@ -57,7 +57,9 @@ class BasemapManager:
             elif isinstance(node, QgsLayerTreeLayer):
                 layer = node.layer()
                 parent = node.parent()
-                in_own_group = isinstance(parent, QgsLayerTreeGroup) and parent.customProperty(PROP_GROUP)
+                in_own_group = (
+                    isinstance(parent, QgsLayerTreeGroup) and parent.customProperty(PROP_GROUP)
+                )
                 if _is_basemap_layer(layer) and not in_own_group:
                     nodes.append(node)
         return nodes
@@ -167,7 +169,10 @@ class BasemapManager:
         if ids:
             QgsProject.instance().removeMapLayers(ids)
         for node in list(_walk(self._root())):
-            if isinstance(node, QgsLayerTreeGroup) and node.customProperty(PROP_OVERLAY_GROUP) == overlay_id:
+            if (
+                isinstance(node, QgsLayerTreeGroup)
+                and node.customProperty(PROP_OVERLAY_GROUP) == overlay_id
+            ):
                 if not node.children():
                     node.parent().removeChildNode(node)
         return bool(ids)

@@ -32,7 +32,7 @@ from qgis.PyQt.QtGui import QColor
 from qgis.PyQt.QtNetwork import QNetworkRequest
 
 from .catalog import PLUGIN_DIR
-from .compat import enum_value, qbytes_to_str
+from .compat import qbytes_to_str
 from .layer_factory import (
     BasemapError,
     build_layers,
@@ -77,28 +77,28 @@ def _world_extent():
 
 # Per-item showcase extents (EPSG:3857)
 ITEM_EXTENTS = {
-    "ofm_positron":           _rect(951500.0, 6002500.0, 2200.0),    # Zurich city labels/districts
-    "ofm_dark":               _rect(1100000.0, 5900000.0, 1200000.0),# Central Europe borders (dark)
-    "ofm_fiord":              _rect(1100000.0, 5900000.0, 1200000.0),# Central Europe borders (fiord)
-    "esri_ocean":             _rect(-900000.0, 4400000.0, 2200000.0),# Iberian / Atlantic shelf
-    "esri_landcover_10m":     _rect(6515000.0, 2703000.0, 25000.0),  # Muscat / Oman coast LULC
-    "gebco_bathymetry":       _rect(1600000.0, 4450000.0, 1600000.0),# Mediterranean basin
-    "nasa_black_marble":      _rect(2000000.0, 4600000.0, 3200000.0),# Europe / Middle East night
-    "ov_openseamap":          _rect(1131000.0, 7252000.0, 6000.0),   # Kiel Fjord seamarks
-    "ov_openrailwaymap":      _rect(950500.0, 6004000.0, 5000.0),    # Zurich HB railway hub
-    "ov_waymarked_hiking":    _rect(883000.0, 5874000.0, 10000.0),   # Swiss Alps hiking trails
-    "ov_eox_labels":          _rect(951500.0, 6002500.0, 90000.0),   # Switzerland EOX labels
-    "ov_esri_transportation": _rect(951500.0, 6002500.0, 9000.0),    # Zurich Esri highways
+    "ofm_positron": _rect(951500.0, 6002500.0, 2200.0),  # Zurich city labels
+    "ofm_dark": _rect(1100000.0, 5900000.0, 1200000.0),  # Europe borders (dark)
+    "ofm_fiord": _rect(1100000.0, 5900000.0, 1200000.0),  # Europe borders (fiord)
+    "esri_ocean": _rect(-900000.0, 4400000.0, 2200000.0),  # Atlantic shelf
+    "esri_landcover_10m": _rect(6515000.0, 2703000.0, 25000.0),  # Muscat coast LULC
+    "gebco_bathymetry": _rect(1600000.0, 4450000.0, 1600000.0),  # Mediterranean basin
+    "nasa_black_marble": _rect(2000000.0, 4600000.0, 3200000.0),  # Night lights
+    "ov_openseamap": _rect(1131000.0, 7252000.0, 6000.0),  # Kiel Fjord seamarks
+    "ov_openrailwaymap": _rect(950500.0, 6004000.0, 5000.0),  # Zurich HB rail hub
+    "ov_waymarked_hiking": _rect(883000.0, 5874000.0, 10000.0),  # Swiss Alps trails
+    "ov_eox_labels": _rect(951500.0, 6002500.0, 90000.0),  # Switzerland EOX labels
+    "ov_esri_transportation": _rect(951500.0, 6002500.0, 9000.0),  # Zurich roads
 }
 
 # Category fallback extents (also used for user-added entries in user_basemaps.json)
 CATEGORY_EXTENTS = {
-    "imagery":     _world_extent(),                      # Blend: flattened world for Imagery
-    "streets":     _rect(951500.0, 6002500.0, 5500.0),   # Zurich streets & lake
-    "canvas":      _rect(951500.0, 6002500.0, 9500.0),   # Zurich metropolitan canvas
+    "imagery": _world_extent(),  # Blend: flattened world for Imagery
+    "streets": _rect(951500.0, 6002500.0, 5500.0),  # Zurich streets & lake
+    "canvas": _rect(951500.0, 6002500.0, 9500.0),  # Zurich metropolitan canvas
     "topographic": _rect(883000.0, 5874000.0, 22000.0),  # Swiss Alps relief & DEM
-    "thematic":    _rect(6515000.0, 2703000.0, 25000.0), # Regional coastal showcase
-    "overlays":    _rect(951500.0, 6002500.0, 7000.0),   # Zurich overlay showcase
+    "thematic": _rect(6515000.0, 2703000.0, 25000.0),  # Regional coastal showcase
+    "overlays": _rect(951500.0, 6002500.0, 7000.0),  # Zurich overlay showcase
 }
 
 
@@ -227,7 +227,11 @@ class ThumbnailRenderer(QObject):
         if basemap is None:
             return self._next()
         key = self.key_store.get(basemap.key) if basemap.key else ""
-        style_urls = [fill_key(l.style_url, key) for l in basemap.layers if l.type == "vectortile"]
+        style_urls = [
+            fill_key(lyr.style_url, key)
+            for lyr in basemap.layers
+            if lyr.type == "vectortile"
+        ]
         missing = [u for u in style_urls if not cached_vector_source(u, self.vector_cache)]
         if missing:
             self._resolve_async(missing[0])
@@ -244,7 +248,7 @@ class ThumbnailRenderer(QObject):
             try:
                 data = json.loads(qbytes_to_str(reply.readAll()))
             except ValueError:
-                pass
+                data = None
             reply.deleteLater()
             if self.current is not None:
                 callback(data)
@@ -257,7 +261,8 @@ class ThumbnailRenderer(QObject):
                 return self._fail()
             for source in style.get("sources", {}).values():
                 if source.get("type") == "vector" and "url" in source and "tiles" not in source:
-                    return self._get(urljoin(style_url, source["url"]), lambda tj: on_tilejson(style, tj))
+                    tj_url = urljoin(style_url, source["url"])
+                    return self._get(tj_url, lambda tj: on_tilejson(style, tj))
             on_tilejson(style, None)
 
         def on_tilejson(style, tilejson):
@@ -300,11 +305,15 @@ class ThumbnailRenderer(QObject):
         settings.setExtent(extent_for(basemap))
         settings.setOutputSize(QSize(*SIZE))
         settings.setOutputDpi(OUTPUT_DPI)
+        scoped_flags = getattr(QgsMapSettings, "Flag", None)
         for flag_name in ("Antialiasing", "HighQualityImageTransforms", "UseRenderingOptimization"):
-            try:
-                settings.setFlag(enum_value(QgsMapSettings, "Flag", flag_name), True)
-            except Exception:
-                pass
+            flag = (
+                getattr(scoped_flags, flag_name, None)
+                if scoped_flags is not None
+                else getattr(QgsMapSettings, flag_name, None)
+            )
+            if flag is not None:
+                settings.setFlag(flag, True)
         settings.setBackgroundColor(_bg_color_for(basemap))
         self.job = QgsMapRendererParallelJob(settings)
         self.job.finished.connect(self._on_rendered)

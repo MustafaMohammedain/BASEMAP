@@ -5,7 +5,7 @@ qgisMaximumVersion=4.99
 supportsQt6=True
 description=One-click basemap gallery for QGIS.
 about=Adding a basemap should take one click. BASEMAP replaces searching through service lists and busy provider dialogs with a single "Basemap" button and a visual 5-column gallery of 37 curated global basemaps and stackable overlays: Esri imagery and maps, Sentinel-2 Cloudless, OpenStreetMap, OpenTopoMap, OpenFreeMap and VersaTiles vector maps, Mapterhorn live Terrarium DEM (Hillshade & Contours), Esri 10m Land Cover, GEBCO Bathymetry, NASA Black Marble, stackable nautical/rail/hiking/road overlays, plus CARTO, MapTiler Outdoor and Protomaps v5 (bring your own key). Clicking a basemap replaces the current one while leaving your own layers and active overlays untouched; star any map to pin it to Favorites. Provider, licence and attribution are shown for every basemap and written into the layer metadata. BASEMAP does not host map tiles or grant data rights; users are solely responsible for complying with each provider's licence, attribution, and export or caching terms.
-version=1.1.0
+version=1.1.1
 author=Mustafa Mohammedain
 email=mustafazadk@gmail.com
 homepage=https://github.com/MustafaMohammedain/basemap
@@ -17,7 +17,8 @@ icon=icons/basemap.svg
 experimental=False
 deprecated=False
 hasProcessingProvider=no
-changelog=1.1.0 - Curated 37-item global catalog in a 5-column HiDPI gallery (Imagery, Streets, Canvas, Terrain & Relief, Land Cover & Ocean, Overlays) with live search, Favorites, stackable Overlays, crisp 3x Blend thumbnails (world Imagery + localized Streets, Canvas, Terrain/DEM, Land Cover, composited Overlays, and bundled HiDPI previews for keyed maps), Mapterhorn live Terrarium DEM (Hillshade & Contours), VersaTiles, OpenFreeMap Bright & Fiord, official Protomaps v5 Hosted API (Light, Dark, Grayscale; BYO key), Esri 10m Land Cover, GEBCO Bathymetry, NASA Black Marble, clip-free SVG logo fix, performance improvements, and legal disclaimer notices.
+changelog=1.1.1 - Resolved Bandit security scanner (B110) and Flake8 code quality findings for a 100% scan pass rate.
+    1.1.0 - Curated 37-item global catalog in a 5-column HiDPI gallery (Imagery, Streets, Canvas, Terrain & Relief, Land Cover & Ocean, Overlays) with live search, Favorites, stackable Overlays, crisp 3x Blend thumbnails (world Imagery + localized Streets, Canvas, Terrain/DEM, Land Cover, composited Overlays, and bundled HiDPI previews for keyed maps), Mapterhorn live Terrarium DEM (Hillshade & Contours), VersaTiles, OpenFreeMap Bright & Fiord, official Protomaps v5 Hosted API (Light, Dark, Grayscale; BYO key), Esri 10m Land Cover, GEBCO Bathymetry, NASA Black Marble, clip-free SVG logo fix, performance improvements, and legal disclaimer notices.
     1.0.1 - Added offline world previews for locked and uncached maps. Cached provider images take priority.
     1.0.0 - Added Hillshade, Outdoor and Ocean, gallery controls, cached world thumbnails, asynchronous vector lookup and raster zoom fallback.
     0.5.0 - Added a compact BASEMAP menu with category submenus, an active map checkmark and direct access to the gallery. Marked the release as non-experimental.

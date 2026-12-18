@@ -1,10 +1,11 @@
-"""Turns catalog entries into QGIS map layers (XYZ, Terrarium DEM, Vector, WMS/WMTS, ArcGIS Image)."""
+"""Turns catalog entries into QGIS map layers (XYZ, DEM, Vector, WMS/WMTS, ArcGIS)."""
 
 import json
 import time
 from urllib.parse import urljoin
 
 from qgis.core import (
+    QgsBilinearRasterResampler,
     QgsBlockingNetworkRequest,
     QgsColorRampShader,
     QgsDataSourceUri,
@@ -166,7 +167,7 @@ def _apply_elevation_renderer(layer, renderer_name, z_factor=1.5):
             renderer.setContourSymbol(sym)
             renderer.setContourIndexSymbol(idx_sym)
             layer.setRenderer(renderer)
-        except Exception:
+        except (ImportError, AttributeError):
             renderer = QgsHillshadeRenderer(provider, 1, 315.0, 45.0)
             renderer.setMultiDirectional(True)
             layer.setRenderer(renderer)
@@ -193,20 +194,13 @@ def _apply_elevation_renderer(layer, renderer_name, z_factor=1.5):
         renderer.setClassificationMax(4500.0)
         layer.setRenderer(renderer)
 
-    try:
-        from qgis.core import QgsBilinearRasterResampler
-        rf = layer.resampleFilter()
-        if rf is not None:
-            rf.setZoomedInResampler(QgsBilinearRasterResampler())
-            rf.setMaxOversampling(1.0)
-    except Exception:
-        pass
-    try:
-        props = layer.elevationProperties()
-        if props is not None:
-            props.setEnabled(True)
-    except Exception:
-        pass
+    rf = layer.resampleFilter() if hasattr(layer, "resampleFilter") else None
+    if rf is not None:
+        rf.setZoomedInResampler(QgsBilinearRasterResampler())
+        rf.setMaxOversampling(1.0)
+    props = layer.elevationProperties() if hasattr(layer, "elevationProperties") else None
+    if props is not None:
+        props.setEnabled(True)
 
 
 def _set_metadata(layer, basemap, layer_def):
