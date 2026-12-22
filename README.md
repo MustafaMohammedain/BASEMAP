@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/logo.png" width="112" alt="BASEMAP logo">
+  <img src="docs/logo-animated.svg" width="112" alt="BASEMAP logo">
 </p>
 
 <h1 align="center">BASEMAP</h1>
